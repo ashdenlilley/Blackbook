@@ -129,7 +129,7 @@ public partial class GodModeSettingsWindow
         _legionZoneRunningWarningInfoBar.IsOpen = statuses.LegionZone == SoftwareStatus.Enabled;
     }
 
-    private async Task<(TuningTrialResult Result, SoftwareStatuses Software)?> ApplyAsync()
+    private async Task<(TuningTrialResult Result, GodModeApplyResult Applied, SoftwareStatuses Software)?> ApplyAsync()
     {
         try
         {
@@ -148,6 +148,9 @@ public partial class GodModeSettingsWindow
                 _ => preset.FanTableInfo
             };
 
+            var maxValueOffset = preset.MaxValueOffset is not null ? (int?)_maxValueOffsetNumberBox.Value : null;
+            var minValueOffset = preset.MinValueOffset is not null ? (int?)_minValueOffsetNumberBox.Value : null;
+
             var newPreset = new GodModePreset
             {
                 Name = preset.Name,
@@ -161,12 +164,12 @@ public partial class GodModeSettingsWindow
                 GPUPowerBoost = preset.GPUPowerBoost?.WithValue(_gpuPowerBoostControl.Value),
                 GPUConfigurableTGP = preset.GPUConfigurableTGP?.WithValue(_gpuConfigurableTGPControl.Value),
                 GPUTemperatureLimit = preset.GPUTemperatureLimit?.WithValue(_gpuTemperatureLimitControl.Value),
-                GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline = preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline?.WithValue(_gpuTotalProcessingPowerTargetOnAcOffsetFromBaselineControl.Value),
+                GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline = CreateUpdatedPowerTargetStepperValue(preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline, maxValueOffset),
                 GPUTotalProcessingPowerTargetOnAcOffsetFromBaselineNVAPI = preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaselineNVAPI?.WithValue(_pcfGpuTotalProcessingPowerTargetOnAcOffsetFromBaselineControl.Value),
                 GPUToCPUDynamicBoost = preset.GPUToCPUDynamicBoost?.WithValue(_gpuToCpuDynamicBoostControl.Value),
                 FanFullSpeed = preset.FanFullSpeed is not null ? _fanFullSpeedToggle.IsChecked : null,
-                MaxValueOffset = preset.MaxValueOffset is not null ? (int?)_maxValueOffsetNumberBox.Value : null,
-                MinValueOffset = preset.MinValueOffset is not null ? (int?)_minValueOffsetNumberBox.Value : null,
+                MaxValueOffset = maxValueOffset,
+                MinValueOffset = minValueOffset,
                 PrecisionBoostOverdriveScaler = preset.PrecisionBoostOverdriveScaler?.WithValue(_cpuPrecisionBoostOverdriveScaler.Value),
                 PrecisionBoostOverdriveBoostFrequency = preset.PrecisionBoostOverdriveBoostFrequency?.WithValue(_cpuPrecisionBoostOverdriveBoostFrequency.Value),
                 AllCoreCurveOptimizer = preset.AllCoreCurveOptimizer?.WithValue(_cpuAllCoreCurveOptimizer.Value),
@@ -210,6 +213,29 @@ public partial class GodModeSettingsWindow
         }
     }
 
+    private StepperValue? CreateUpdatedPowerTargetStepperValue(StepperValue? existing, int? maxValueOffset)
+    {
+        if (existing is not { } target)
+            return null;
+
+        var value = _gpuTotalProcessingPowerTargetOnAcOffsetFromBaselineControl.Value;
+
+        if (target.Steps.Length > 0)
+            return target.WithValue(value);
+
+        var extendedMax = _godModeController.GetExtendedPowerTargetMaximum(maxValueOffset, target.Value);
+        if (extendedMax.HasValue)
+        {
+            var clamped = Math.Clamp(value, target.Min, extendedMax.Value);
+            return new StepperValue(clamped, target.Min, extendedMax.Value, target.Step, target.Steps, target.DefaultValue);
+        }
+
+        if (value > byte.MaxValue)
+            value = target.DefaultValue ?? Math.Clamp(value, target.Min, byte.MaxValue);
+
+        return target.WithValue(value);
+    }
+
     private async Task SetStateAsync(GodModeState state)
     {
         _isLoadingPreset = true;
@@ -239,9 +265,7 @@ public partial class GodModeSettingsWindow
             _gpuConfigurableTGPControl.Set(preset.GPUConfigurableTGP);
             _gpuTemperatureLimitControl.Set(preset.GPUTemperatureLimit);
             _gpuTotalProcessingPowerTargetOnAcOffsetFromBaselineControl.MaximumValue =
-                _godModeController.IsPcfAvailable() && (preset.MaxValueOffset ?? 0) >= _maxValueOffsetNumberBox.Maximum
-                    ? GodModePlatformConfiguration.MaxPowerTargetOffset
-                    : null;
+                _godModeController.GetExtendedPowerTargetMaximum(preset.MaxValueOffset, preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline?.Value);
             _gpuTotalProcessingPowerTargetOnAcOffsetFromBaselineControl.Set(preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline);
             _pcfGpuTotalProcessingPowerTargetOnAcOffsetFromBaselineControl.MaximumValue = GodModePlatformConfiguration.MaxPowerTargetOffset;
             _pcfGpuTotalProcessingPowerTargetOnAcOffsetFromBaselineControl.Set(preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaselineNVAPI);
@@ -572,15 +596,18 @@ public partial class GodModeSettingsWindow
         }
 
         SetSavingState(true);
+        var isGpuPowerTargetMissing = false;
 
         try
         {
-            if (await ApplyAsync() is not var (result, softwareStatuses))
+            if (await ApplyAsync() is not var (result, applyResult, softwareStatuses))
             {
                 return;
             }
 
-            if (closeAfterSave && result == TuningTrialResult.Kept)
+            isGpuPowerTargetMissing = result == TuningTrialResult.Kept && applyResult == GodModeApplyResult.GpuPowerTargetNotApplied;
+
+            if (closeAfterSave && result == TuningTrialResult.Kept && !isGpuPowerTargetMissing)
             {
                 Close();
             }
@@ -598,6 +625,11 @@ public partial class GodModeSettingsWindow
         finally
         {
             SetSavingState(false);
+        }
+
+        if (isGpuPowerTargetMissing)
+        {
+            _ = _snackBar.ShowAsync(Resource.GodModeSettingsWindow_GpuPowerTargetNotApplied_Title, Resource.GodModeSettingsWindow_GpuPowerTargetNotApplied_Message);
         }
     }
 

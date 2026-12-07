@@ -121,18 +121,19 @@ public class PowerModeFeature(
     }
 
     /// <summary>Applies a Custom mode state and saves it only if the user keeps it. Values that are already saved are not asked about.</summary>
-    public async Task<(TuningTrialResult Result, SoftwareStatuses Software)> TryGodModeStateAsync(GodModeState state, Action<TuningTrial> ask)
+    public async Task<(TuningTrialResult Result, GodModeApplyResult Applied, SoftwareStatuses Software)> TryGodModeStateAsync(GodModeState state, Action<TuningTrial> ask)
     {
         var mi = await Compatibility.GetMachineInformationAsync().ConfigureAwait(false);
         var isNonGaming = mi.Properties.GodModePlatform == GodModePlatform.NonGaming;
         var previousMode = isNonGaming ? PowerModeState.GodMode : await GetStateAsync().ConfigureAwait(false);
+        var applyResult = GodModeApplyResult.SoftwareConflict;
         SoftwareStatuses software = null!;
 
         if (godModeController.HasSavedValues(state) && !tuningGuard.IsSkipped(TuningKind.CustomMode))
         {
             await godModeController.SetStateAsync(state).ConfigureAwait(false);
             var applied = await ApplyAsync(null).ConfigureAwait(false);
-            return (applied ? TuningTrialResult.Kept : TuningTrialResult.NotApplied, software);
+            return (applied ? TuningTrialResult.Kept : TuningTrialResult.NotApplied, applyResult, software);
         }
 
         try
@@ -146,7 +147,7 @@ public class PowerModeFeature(
                 ask,
                 () => godModeController.KeepTrialStateAsync(state),
                 UndoAsync).ConfigureAwait(false);
-            return (result, software);
+            return (result, applyResult, software);
         }
         finally
         {
@@ -158,7 +159,8 @@ public class PowerModeFeature(
             if (previousMode != PowerModeState.GodMode)
                 await SetStateAsync(PowerModeState.GodMode, applyGodModePreset: false).ConfigureAwait(false);
 
-            (var applied, software) = await godModeController.ApplyStateWithResultAsync(trialState).ConfigureAwait(false);
+            (applyResult, software) = await godModeController.ApplyStateWithResultAsync(trialState).ConfigureAwait(false);
+            var applied = applyResult != GodModeApplyResult.SoftwareConflict;
 
             if (!applied && previousMode != PowerModeState.GodMode)
                 await SetStateAsync(previousMode).ConfigureAwait(false);
@@ -182,7 +184,7 @@ public class PowerModeFeature(
 
                 // Skipped values were not active before the trial, so undoing it must not apply them.
                 if (godModeController.HasSavedPreset() && !tuningGuard.IsSkipped(TuningKind.CustomMode)
-                    && (await godModeController.ApplyStateWithResultAsync().ConfigureAwait(false)).Applied)
+                    && (await godModeController.ApplyStateWithResultAsync().ConfigureAwait(false)).Result == GodModeApplyResult.Applied)
                     return true;
             }
             catch (Exception ex)

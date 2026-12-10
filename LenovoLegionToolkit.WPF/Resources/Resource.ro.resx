@@ -121,7 +121,7 @@
     <value>Folderele aplicației</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Toolkit Legiune Lenovo</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Compilare</value>
@@ -335,7 +335,7 @@
     <value>Aplicare &amp; închidere</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Depanare</value>
@@ -428,7 +428,7 @@
     <value>Activare</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit trebuie să ruleze pentru ca acțiunile automate să funcționeze.</value>
+    <value>Blackbook trebuie să ruleze pentru ca acțiunile automate să funcționeze.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Nicio Acțiune definită. Apăsați pe "Adăugați nou" pentru a crea o nouă Acțiune.</value>
@@ -1192,7 +1192,7 @@ Vă mulţumim pentru sprijin!</value>
     <value>Debifați ratele de reîmprospătare pe care nu doriți să le utilizați pentru comanda rapidă Fn+R.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Asigurați-vă că afișajul laptopului este pornit. Lenovo Legion Toolkit nu poate încărca rate de reîmprospătare pentru un afișaj care nu este pornit.</value>
+    <value>Asigurați-vă că afișajul laptopului este pornit. Blackbook nu poate încărca rate de reîmprospătare pentru un afișaj care nu este pornit.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Nicio rată de reîmprospătare găsită</value>
@@ -1634,7 +1634,7 @@ Dacă dGPU nu răspunde, vă rugăm să reporniți laptopul.</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Iluminarea dinamică Windows este activată.
-Această caracteristică poate împiedica LLT să controleze tastatura.
+Această caracteristică poate împiedica Blackbook să controleze tastatura.
 Apasă Da pentru a dezactiva şi nu pentru a ignora.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1794,7 +1794,7 @@ Apasă Da pentru a dezactiva şi nu pentru a ignora.</value>
     <value>Macro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit trebuie să alerge la funcţionarea macro-urilor.</value>
+    <value>Blackbook trebuie să alerge la funcţionarea macro-urilor.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Activare</value>
@@ -3309,7 +3309,7 @@ Restart is recommended after changing this option.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Găsește tastele Fn nedefinite în LLT.</value>
+    <value>Găsește tastele Fn nedefinite în Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Descoperire cheie</value>
@@ -3327,7 +3327,7 @@ Restart is recommended after changing this option.</value>
     <value>Lenovo Hotkeys is running</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Lock LLT's window size. To prevent something change it.</value>
+    <value>Lock Blackbook's window size. To prevent something change it.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Dimensiune fereastră de blocare</value>
@@ -3537,7 +3537,7 @@ Restart is recommended after changing this option.</value>
     <value>Descoperire cheie</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Pornire</value>
@@ -3853,7 +3853,7 @@ Salvarea logurilor va fi activată automat dacă alegeți să continuați.</valu
     <value>Tip sistem</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit nu a fost testat cu dispozitivul dvs.</value>
+    <value>Blackbook nu a fost testat cu dispozitivul dvs.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Model</value>

@@ -121,7 +121,7 @@
     <value>应用数据文件夹</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit (Unofficial Fork)</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>构建版本</value>
@@ -337,7 +337,7 @@
     <value>应用并关闭</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>拯救者工具箱 Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>调试</value>
@@ -535,7 +535,7 @@
     <value>开启时运行</value>
   </data>
   <data name="AutomationPipelineControl_RunOnStartup_Tooltip" xml:space="preserve">
-    <value>当选中时，此自动化操作会在 LLT 启动时执行</value>
+    <value>当选中时，此自动化操作会在 Blackbook 启动时执行</value>
   </data>
   <data name="AutomationPipelineControl_Step" xml:space="preserve">
     <value>共 {0} 个步骤</value>
@@ -812,7 +812,7 @@
     <value>关闭</value>
   </data>
   <data name="CloseAppAutomationStepControl_Message" xml:space="preserve">
-    <value>关闭 Lenovo Legion Toolkit</value>
+    <value>关闭 Blackbook</value>
   </data>
   <data name="CloseAppAutomationStepControl_Title" xml:space="preserve">
     <value>关闭应用程序</value>
@@ -1641,7 +1641,7 @@
     <value>性能模式</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
-    <value>Windows 动态光效功能已启用，此功能可能会阻止 LLT 控制键盘灯效。
+    <value>Windows 动态光效功能已启用，此功能可能会阻止 Blackbook 控制键盘灯效。
 点击 Yes 禁用功能， No 忽略。</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -3072,7 +3072,7 @@
     <value>将应用窗口置于所有其他窗口之上。</value>
   </data>
   <data name="SettingsPage_AlwaysOnTop_Title" xml:space="preserve">
-    <value>置顶 LLT 窗口</value>
+    <value>置顶 Blackbook 窗口</value>
   </data>
   <data name="SettingsPage_ArgumentWindow_Message" xml:space="preserve">
     <value>修改应用程序的启动参数。</value>
@@ -3317,7 +3317,7 @@
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>发现在 LLT 中未被定义的 Fn 热键。</value>
+    <value>发现在 Blackbook 中未被定义的 Fn 热键。</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>发现按键</value>
@@ -3509,7 +3509,7 @@
     <value>使用 Fn+Q 切换至自定义模式</value>
   </data>
   <data name="ShowAppAutomationStepControl_Message" xml:space="preserve">
-    <value>显示 Lenovo Legion Toolkit</value>
+    <value>显示 Blackbook</value>
   </data>
   <data name="ShowAppAutomationStepControl_Title" xml:space="preserve">
     <value>显示应用程序</value>
@@ -3545,7 +3545,7 @@
     <value>发现未被定义的 Fn 热键。</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>发现在 LLT 中未被定义的 Fn 热键。</value>
+    <value>发现在 Blackbook 中未被定义的 Fn 热键。</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>开始</value>
@@ -3861,7 +3861,7 @@
     <value>设备类型</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit 尚未在您的设备上经过测试。</value>
+    <value>Blackbook 尚未在您的设备上经过测试。</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>设备型号</value>

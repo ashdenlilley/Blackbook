@@ -121,7 +121,7 @@
     <value>Aplikāciju Folderi</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Izlaidums</value>
@@ -335,7 +335,7 @@
     <value>Apstiprināt un Aizvērt</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Debugging</value>
@@ -428,7 +428,7 @@
     <value>Iespējot</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lai automātiskās darbības darbotos, ir jābūt ieslēgtam Lenovo Legion Toolkit.</value>
+    <value>Lai automātiskās darbības darbotos, ir jābūt ieslēgtam Blackbook.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Nav definētas Darbības. Lai izveidotu jaunu Darbību, noklikšķiniet uz "Pievienot jaunu".</value>
@@ -811,7 +811,7 @@ Tiks izpildītas tikai tās darbības, kas atbilst pašreizējam stāvoklim.</va
     <value>Aizvērt</value>
   </data>
   <data name="CloseAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Close the Lenovo Legion Toolkit</value>
+    <value>Close Blackbook</value>
   </data>
   <data name="CloseAppAutomationStepControl_Title" xml:space="preserve">
     <value>Close App</value>
@@ -1192,7 +1192,7 @@ Thank you for your support!</value>
     <value>Noņemiet atzīmi no atsvaidzināšanas ātruma, ko nevēlaties izmantot, izmantojot fn + R saīsni.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Pārliecinieties, vai ir ieslēgts klēpjdatora ekrāns. Lenovo Legion Toolkit nevar ielādēt atsvaidzināšanas ātrumu ekrānam, kas nav ieslēgts.</value>
+    <value>Pārliecinieties, vai ir ieslēgts klēpjdatora ekrāns. Blackbook nevar ielādēt atsvaidzināšanas ātrumu ekrānam, kas nav ieslēgts.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Atsvaidzināšanas Ātrumi netika atrasti</value>
@@ -1634,7 +1634,7 @@ If dGPU does not respond at all, please restart your laptop.</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Windows Dynamic lighting is enabled.
-This feature might prevent LLT to control the keyboard.
+This feature might prevent Blackbook to control the keyboard.
 Click Yes to disable and No to ignore.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1794,7 +1794,7 @@ Click Yes to disable and No to ignore.</value>
     <value>Macro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit must be running for macros to work.</value>
+    <value>Blackbook must be running for macros to work.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Enable</value>
@@ -3211,7 +3211,7 @@ Pēc šīs opcijas maiņas ieteicams restartēt datoru.</value>
   </data>
   <data name="SettingsPage_DisableLenovoHotkeys_Message" xml:space="preserve">
     <value>Atspējojiet Lenovo Hotkeys un to pakalpojumus, neatinstalējot tos.
-Ja šī programma ir atspējota, Lenovo Legion Toolkit apstrādās Fn saīsnes.
+Ja šī programma ir atspējota, Blackbook apstrādās Fn saīsnes.
 Pēc šīs opcijas maiņas ieteicams restartēt datoru.</value>
   </data>
   <data name="SettingsPage_DisableLenovoHotkeys_Title" xml:space="preserve">
@@ -3309,7 +3309,7 @@ Pēc šīs opcijas maiņas ieteicams restartēt datoru.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Find undefined Fn hotkeys in LLT.</value>
+    <value>Find undefined Fn hotkeys in Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Key Discovery</value>
@@ -3327,7 +3327,7 @@ Pēc šīs opcijas maiņas ieteicams restartēt datoru.</value>
     <value>Lenovo Hotkeys is running</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Lock LLT's window size. To prevent something change it.</value>
+    <value>Lock Blackbook's window size. To prevent something change it.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Lock Window Size</value>
@@ -3501,7 +3501,7 @@ Pēc šīs opcijas maiņas ieteicams restartēt datoru.</value>
     <value>Switch to Custom Mode with Fn+Q</value>
   </data>
   <data name="ShowAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Show the Lenovo Legion Toolkit</value>
+    <value>Show Blackbook</value>
   </data>
   <data name="ShowAppAutomationStepControl_Title" xml:space="preserve">
     <value>Show App</value>
@@ -3537,7 +3537,7 @@ Pēc šīs opcijas maiņas ieteicams restartēt datoru.</value>
     <value>Key Discovery</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Start</value>
@@ -3853,7 +3853,7 @@ Ja izvēlaties turpināt, reģistrēšana tiks iespējota automātiski.</value>
     <value>Iekārtas Tips</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit nav pārbaudīts ar jūsu ierīci.</value>
+    <value>Blackbook nav pārbaudīts ar jūsu ierīci.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Modelis</value>

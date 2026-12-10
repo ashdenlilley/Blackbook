@@ -3,6 +3,9 @@
 		<OutputType>WinExe</OutputType>
 		<ApplicationIcon>Assets/icon.ico</ApplicationIcon>
 		<AssemblyName>Lenovo Legion Toolkit</AssemblyName>
+		<!-- Exe name stays: process-name checks and the package manifest depend on it. -->
+		<AssemblyTitle>Blackbook</AssemblyTitle>
+		<Product>Blackbook</Product>
 
 		<UseWPF>true</UseWPF>
 		<UseWindowsForms>true</UseWindowsForms>

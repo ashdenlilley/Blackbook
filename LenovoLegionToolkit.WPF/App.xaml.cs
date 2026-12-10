@@ -359,7 +359,8 @@ public partial class App
         IoCContainer.Resolve<PortsBacklightFeature>().ForceDisable = AppFlags.Instance.ForceDisableLenovoLighting;
         IoCContainer.Resolve<IGPUModeFeature>().ExperimentalGPUWorkingMode = AppFlags.Instance.ExperimentalGPUWorkingMode;
         IoCContainer.Resolve<DGPUNotify>().ExperimentalGPUWorkingMode = AppFlags.Instance.ExperimentalGPUWorkingMode;
-        IoCContainer.Resolve<UpdateChecker>().Disable = AppFlags.Instance.DisableUpdateChecker;
+        // Blackbook: always off. The updater installs upstream's signed build, which would replace this fork.
+        IoCContainer.Resolve<UpdateChecker>().Disable = true;
     }
 
     private void HandleCriticalStartupError(Exception ex)
@@ -382,7 +383,7 @@ public partial class App
         {
             try
             {
-                MessageBox.Show(errorMsg, "Lenovo Legion Toolkit - Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(errorMsg, "Blackbook - Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch { /* Ignore */ }
         }

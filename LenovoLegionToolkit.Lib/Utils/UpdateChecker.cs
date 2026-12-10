@@ -223,6 +223,10 @@ public class UpdateChecker
 
     public async Task<string> DownloadLatestUpdateAsync(IProgress<float>? progress = null, CancellationToken cancellationToken = default)
     {
+        // Blackbook: never fetch an upstream installer, even if a caller gets here.
+        if (Disable)
+            throw new InvalidOperationException("Updates are disabled.");
+
         using (await _updateSemaphore.LockAsync(cancellationToken).ConfigureAwait(false))
         {
             var tempPath = Path.Combine(Folders.Temp, $"LenovoLegionToolkitSetup_{Guid.NewGuid()}.exe");

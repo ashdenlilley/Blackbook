@@ -121,7 +121,7 @@
     <value>Теки застосунку</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Збірка</value>
@@ -335,7 +335,7 @@
     <value>Застосувати та закрити</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Налагодження</value>
@@ -428,7 +428,7 @@
     <value>Увімкнути</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit повинен бути запущений, щоб автоматичні дії працювали.</value>
+    <value>Blackbook повинен бути запущений, щоб автоматичні дії працювали.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Дії не визначено. Натисніть "Додати" щоб створити нову дію.</value>
@@ -1191,7 +1191,7 @@
     <value>Зніміть позначку з частот оновлення, які ви не хочете використовувати при натисканні Fn+R.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Переконайтеся, що дисплей ноутбука увімкнено. Lenovo Legion Toolkit не може завантажити частоту оновлення дисплея, якщо він вимкнений.</value>
+    <value>Переконайтеся, що дисплей ноутбука увімкнено. Blackbook не може завантажити частоту оновлення дисплея, якщо він вимкнений.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Частоту оновлення не визначено</value>
@@ -1633,7 +1633,7 @@
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Динамічне підсвічування Windows увімкнено.
-Ця функція може перешкоджати LLT керувати клавіатурою.
+Ця функція може перешкоджати Blackbook керувати клавіатурою.
 Натисніть «Так», щоб вимкнути, та «Ні», щоб ігнорувати.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1793,7 +1793,7 @@
     <value>Макрос</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit повинен бути запущений, щоб макроси працювали.</value>
+    <value>Blackbook повинен бути запущений, щоб макроси працювали.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Увімкнути</value>
@@ -3306,7 +3306,7 @@
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Знайти невизначені гарячі клавіші Fn в LLT.</value>
+    <value>Знайти невизначені гарячі клавіші Fn в Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Визначення ключа</value>
@@ -3324,7 +3324,7 @@
     <value>Запущено Lenovo Hotkeys</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Заблокувати розмір вікна LLT. Щоб запобігти його зміні чимось.</value>
+    <value>Заблокувати розмір вікна Blackbook. Щоб запобігти його зміні чимось.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Заблокувати розмір вікна</value>
@@ -3534,7 +3534,7 @@
     <value>Визначення ключа</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Старт</value>

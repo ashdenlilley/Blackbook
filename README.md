@@ -1,3 +1,5 @@
+> **Blackbook** is a personal fork of [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit), modified from December 2026 for a Legion Pro 7i Gen 8 (16IRX8). It is not affiliated with the upstream team; credit for the application belongs to its original authors. The upstream README follows.
+
 <div align="center">
   <img height="128" src="assets/logo.png" alt="Lenovo Legion Toolkit Logo">
   

@@ -1,0 +1,7 @@
+{
+  "id": "d-cebef3",
+  "date": "2026-12-10",
+  "what": "Blackbook rebrand keeps exe name, package identity, CLI help text and HWiNFO sensor group as Lenovo Legion Toolkit; update disable has no test and nothing was compiled on the Mac",
+  "upgrade": "First build on the Legion: confirm it compiles and the name shows correctly; rename the rest only if it bothers the user",
+  "ref": null
+}

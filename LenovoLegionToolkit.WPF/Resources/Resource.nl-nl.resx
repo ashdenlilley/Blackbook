@@ -121,7 +121,7 @@
     <value>Applicatiemappen</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legioen Gereedschapskit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Versie</value>
@@ -335,7 +335,7 @@
     <value>Opslaan &amp; sluiten</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Foutopsporing</value>
@@ -428,7 +428,7 @@
     <value>Inschakelen</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit moet actief zijn om automatische acties te laten werken.</value>
+    <value>Blackbook moet actief zijn om automatische acties te laten werken.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Geen acties gedefinieerd. Klik op "Nieuwe toevoegen" om een nieuwe actie te maken.</value>
@@ -1192,7 +1192,7 @@ Bedankt voor uw steun!</value>
     <value>Vink vernieuwingsfrequenties uit die u niet wilt gebruiken wanneer de snelkoppeling Fn+R wordt gebruikt.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Zorg ervoor dat het beeldscherm van de laptop is ingeschakeld. Lenovo Legion Toolkit kan geen verversingsfrequenties laden voor een beeldscherm dat niet is ingeschakeld.</value>
+    <value>Zorg ervoor dat het beeldscherm van de laptop is ingeschakeld. Blackbook kan geen verversingsfrequenties laden voor een beeldscherm dat niet is ingeschakeld.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Geen verversingsnelheiden gevonden</value>
@@ -1633,7 +1633,7 @@ Serieus, wees voorzichtig met deze optie!</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Dynamische verlichting voor Windows is ingeschakeld.
-Deze functie kan LLT blokkeren om het toetsenbord te bedienen.
+Deze functie kan Blackbook blokkeren om het toetsenbord te bedienen.
 Klik Ja om het uit te schakelen en nee om het te negeren.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1793,7 +1793,7 @@ Klik Ja om het uit te schakelen en nee om het te negeren.</value>
     <value>Macro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit moet actief zijn om macro's uit te voeren.</value>
+    <value>Blackbook moet actief zijn om macro's uit te voeren.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Schakel in</value>
@@ -3309,7 +3309,7 @@ Een herstart wordt aanbevolen na het wijzigen van deze optie.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Ongedefinieerde Fn sneltoetsen vinden in LLT.</value>
+    <value>Ongedefinieerde Fn sneltoetsen vinden in Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Sleutel Ontdekking</value>
@@ -3327,7 +3327,7 @@ Een herstart wordt aanbevolen na het wijzigen van deze optie.</value>
     <value>Lenovo Hotkeys is running</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Vergrendel LLT's venstergrootte. Om te voorkomen dat iets verandert.</value>
+    <value>Vergrendel Blackbook's venstergrootte. Om te voorkomen dat iets verandert.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Vergrendel Venster Grootte</value>
@@ -3537,7 +3537,7 @@ Een herstart wordt aanbevolen na het wijzigen van deze optie.</value>
     <value>Sleutel Ontdekking</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Beginnen</value>
@@ -3853,7 +3853,7 @@ Logboekregistratie wordt automatisch ingeschakeld als u ervoor kiest om door te 
     <value>Machine Type</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit is niet getest met uw apparaat.</value>
+    <value>Blackbook is niet getest met uw apparaat.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Model</value>

@@ -121,7 +121,7 @@
     <value>アプリケーションのフォルダ</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Build</value>
@@ -335,7 +335,7 @@
     <value>適用して閉じる</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>デバッグ</value>
@@ -428,7 +428,7 @@
     <value>有効化</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>自動アクションが機能するには、Lenovo Legion Toolkit が実行されている必要があります。</value>
+    <value>自動アクションが機能するには、Blackbook が実行されている必要があります。</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>アクションが定義されていません。「新しく追加」をクリックして新しいアクションを作成します。</value>
@@ -811,7 +811,7 @@
     <value>閉じる</value>
   </data>
   <data name="CloseAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit を閉じる</value>
+    <value>Blackbook を閉じる</value>
   </data>
   <data name="CloseAppAutomationStepControl_Title" xml:space="preserve">
     <value>アプリを閉じる</value>
@@ -1192,7 +1192,7 @@
     <value>Fn+R ショートカットを使用するときに、使用しないリフレッシュレートのチェックを外します。</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>デバイスのディスプレイがオンになっていることを確認します。Lenovo Legion Toolkitは、電源が入っていないディスプレイのリフレッシュレートをロードできません。</value>
+    <value>デバイスのディスプレイがオンになっていることを確認します。Blackbookは、電源が入っていないディスプレイのリフレッシュレートをロードできません。</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>リフレッシュレートが見つかりません</value>
@@ -1634,7 +1634,7 @@ dGPU がまったく応答しない場合は、ラップトップを再起動し
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Windows Dynamic lighting is enabled.
-この機能は、LLTがキーボードを制御するのを妨げる可能性があります。
+この機能は、Blackbookがキーボードを制御するのを妨げる可能性があります。
 format@@2 無効にするには「はい」をクリックし、無視するには「いいえ」をクリックします。</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1794,7 +1794,7 @@ format@@2 無効にするには「はい」をクリックし、無視するに�
     <value>マクロ</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>マクロが機能するには、Lenovo Legion Toolkit が実行されている必要があります。</value>
+    <value>マクロが機能するには、Blackbook が実行されている必要があります。</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>有効化</value>
@@ -3306,7 +3306,7 @@ Click No to disable Hardware Sensor feature.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>LLTで未定義のFnホットキーを検索します。</value>
+    <value>Blackbookで未定義のFnホットキーを検索します。</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>鍵の発見</value>
@@ -3324,7 +3324,7 @@ Click No to disable Hardware Sensor feature.</value>
     <value>Lenovo Hotkeys が実行中です</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Lock LLT's window size. To prevent something change it.</value>
+    <value>Lock Blackbook's window size. To prevent something change it.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>ウィンドウサイズをロック</value>
@@ -3498,7 +3498,7 @@ Click No to disable Hardware Sensor feature.</value>
     <value>Fn+Q でカスタムモードに切り替える</value>
   </data>
   <data name="ShowAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit を表示</value>
+    <value>Blackbook を表示</value>
   </data>
   <data name="ShowAppAutomationStepControl_Title" xml:space="preserve">
     <value>アプリを表示</value>
@@ -3534,7 +3534,7 @@ Click No to disable Hardware Sensor feature.</value>
     <value>鍵の発見</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>開始</value>
@@ -3850,7 +3850,7 @@ Click No to disable Hardware Sensor feature.</value>
     <value>デバイスの種類</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit はお使いのデバイスでテストされていません。</value>
+    <value>Blackbook はお使いのデバイスでテストされていません。</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>モデル</value>

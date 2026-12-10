@@ -121,7 +121,7 @@
     <value>Anwendungsordner</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Build</value>
@@ -335,7 +335,7 @@
     <value>Anwenden &amp; Schließen</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Debuggen</value>
@@ -428,7 +428,7 @@
     <value>Einschalten</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit muss ausgeführt werden, damit die automatischen Aktionen funktionieren.</value>
+    <value>Blackbook muss ausgeführt werden, damit die automatischen Aktionen funktionieren.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Keine Aktionen definiert. Klicke auf "Neu hinzufügen", um eine neue Aktion zu erstellen.</value>
@@ -810,7 +810,7 @@ Diese Zeit ist möglicherweise nicht genau, wenn der Laptop im Schlaf oder im au
     <value>Beenden</value>
   </data>
   <data name="CloseAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Schließe das Lenovo Legion Toolkit</value>
+    <value>Schließe das Blackbook</value>
   </data>
   <data name="CloseAppAutomationStepControl_Title" xml:space="preserve">
     <value>App schließen</value>
@@ -1191,7 +1191,7 @@ Vielen Dank für Ihre Unterstützung!</value>
     <value>Deaktivieren Sie die Aktualisierungsraten, die Sie nicht verwenden möchten, wenn die Tastenkombination Fn+R verwendet wird.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Stellen Sie sicher, dass der Laptop-Bildschirm eingeschaltet ist. Das Lenovo Legion Toolkit kann keine Bildwiederholraten für ein nicht eingeschaltetes Display laden.</value>
+    <value>Stellen Sie sicher, dass der Laptop-Bildschirm eingeschaltet ist. Das Blackbook kann keine Bildwiederholraten für ein nicht eingeschaltetes Display laden.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Keine Bildwiederholraten gefunden</value>
@@ -1633,7 +1633,7 @@ Wenn die dGPU überhaupt nicht reagiert, starten Sie bitte Ihren Laptop neu.</va
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Windows Dynamische Beleuchtung ist aktiviert.
-Diese Funktion kann verhindern, dass LLT die Tastatur kontrolliert.
+Diese Funktion kann verhindern, dass Blackbook die Tastatur kontrolliert.
 Klicken Sie auf Ja zum Deaktivieren und Nein zum Ignorieren.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1793,7 +1793,7 @@ Klicken Sie auf Ja zum Deaktivieren und Nein zum Ignorieren.</value>
     <value>Makro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit muss ausgeführt werden, damit Makros funktionieren.</value>
+    <value>Blackbook muss ausgeführt werden, damit Makros funktionieren.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Aktivieren</value>
@@ -3305,7 +3305,7 @@ Nach dem Ändern dieser Option wird ein Neustart empfohlen.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Finden Sie undefinierte Fn-Hotkeys in LLT.</value>
+    <value>Finden Sie undefinierte Fn-Hotkeys in Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Schlüsselentdeckung</value>
@@ -3323,7 +3323,7 @@ Nach dem Ändern dieser Option wird ein Neustart empfohlen.</value>
     <value>Lenovo Hotkeys wird ausgeführt</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Sperrt die Fenstergröße von LLT, um eine Änderung zu verhindern.</value>
+    <value>Sperrt die Fenstergröße von Blackbook, um eine Änderung zu verhindern.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Fenstergröße sperren</value>
@@ -3497,7 +3497,7 @@ Nach dem Ändern dieser Option wird ein Neustart empfohlen.</value>
     <value>Mit Fn+Q in den benutzerdefinierten Modus wechseln</value>
   </data>
   <data name="ShowAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Zeige das Lenovo Legion Toolkit</value>
+    <value>Zeige das Blackbook</value>
   </data>
   <data name="ShowAppAutomationStepControl_Title" xml:space="preserve">
     <value>App anzeigen</value>
@@ -3533,7 +3533,7 @@ Nach dem Ändern dieser Option wird ein Neustart empfohlen.</value>
     <value>Schlüsselentdeckung</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Start</value>
@@ -3849,7 +3849,7 @@ Die Protokollierung wird automatisch aktiviert, wenn Sie fortfahren möchten.</v
     <value>Gerätetyp</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit wurde nicht mit Ihrem Gerät getestet.</value>
+    <value>Blackbook wurde nicht mit Ihrem Gerät getestet.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Modell</value>

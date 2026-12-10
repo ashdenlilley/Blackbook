@@ -121,7 +121,7 @@
     <value>Folder Aplikasi</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Build</value>
@@ -335,7 +335,7 @@
     <value>Terapkan &amp; Tutup</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Debugging</value>
@@ -428,7 +428,7 @@
     <value>Aktifkan</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit harus berjalan agar tindakan otomatis dapat berfungsi.</value>
+    <value>Blackbook harus berjalan agar tindakan otomatis dapat berfungsi.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Tidak ada Tindakan yang ditetapkan. Klik "Tambah baru" untuk membuat Tindakan baru.</value>
@@ -810,7 +810,7 @@ Waktu ini mungkin tidak akurat, jika laptop diisi daya saat dalam mode tidur ata
     <value>Tutup</value>
   </data>
   <data name="CloseAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Tutup Lenovo Legion Toolkit</value>
+    <value>Tutup Blackbook</value>
   </data>
   <data name="CloseAppAutomationStepControl_Title" xml:space="preserve">
     <value>Tutup Aplikasi</value>
@@ -1191,7 +1191,7 @@ Terima kasih atas dukungan Anda!</value>
     <value>Hapus centang pada refresh rate yang tidak ingin Anda gunakan saat pintasan Fn+R digunakan.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Pastikan layar laptop dalam keadaan menyala. Lenovo Legion Toolkit tidak dapat memuat refresh rate untuk layar yang tidak menyala.</value>
+    <value>Pastikan layar laptop dalam keadaan menyala. Blackbook tidak dapat memuat refresh rate untuk layar yang tidak menyala.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Refresh Rate tidak ditemukan</value>
@@ -1633,7 +1633,7 @@ Jika dGPU sama sekali tidak merespons, silakan mulai ulang laptop Anda.</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Windows Dynamic Lighting diaktifkan.
-Fitur ini dapat menghalangi LLT untuk mengontrol keyboard.
+Fitur ini dapat menghalangi Blackbook untuk mengontrol keyboard.
 Klik Ya untuk menonaktifkan dan Tidak untuk mengabaikan.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1793,7 +1793,7 @@ Klik Ya untuk menonaktifkan dan Tidak untuk mengabaikan.</value>
     <value>Makro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit harus berjalan agar makro dapat berfungsi.</value>
+    <value>Blackbook harus berjalan agar makro dapat berfungsi.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Aktif</value>
@@ -3302,7 +3302,7 @@ Mode performa juga dapat diubah dengan Fn+Q.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Temukan tombol pintas Fn yang belum didefinisikan di LLT.</value>
+    <value>Temukan tombol pintas Fn yang belum didefinisikan di Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Penemuan Tombol</value>
@@ -3494,7 +3494,7 @@ Mode performa juga dapat diubah dengan Fn+Q.</value>
     <value>Beralih ke Mode Kustom dengan Fn+Q</value>
   </data>
   <data name="ShowAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Tampilkan Lenovo Legion Toolkit</value>
+    <value>Tampilkan Blackbook</value>
   </data>
   <data name="ShowAppAutomationStepControl_Title" xml:space="preserve">
     <value>Tampilkan Aplikasi</value>
@@ -3846,7 +3846,7 @@ Pencatatan log akan diaktifkan secara otomatis jika Anda memilih untuk melanjutk
     <value>Tipe Mesin</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit belum diuji dengan perangkat Anda.</value>
+    <value>Blackbook belum diuji dengan perangkat Anda.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Model</value>

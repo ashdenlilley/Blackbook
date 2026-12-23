@@ -69,8 +69,36 @@ public static class Demo
         laptop.Cpu = new();
         laptop.Cpu.Put(0, -31);
         laptop.Cpu.Put(2, -31);
-        return Program.Run(args, laptop, Console.Out, Console.Error, Console.In, openGpu: gpu.Open);
+
+        // Other processes read the mode meanwhile, and the kernel never shows them half of a write.
+        laptop.Intercept = (path, value) =>
+        {
+            if (path != $"{FakeLaptop.Profile}/profile")
+                return false;
+            laptop.Put("profile.new", value);
+            File.Move(laptop.FullPath("profile.new"), laptop.FullPath(path), true);
+            return true;
+        };
+        using var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            stop.Cancel();
+        };
+        return Program.Run(args, laptop, Console.Out, Console.Error, Console.In, openGpu: gpu.Open, stop: stop.Token, modeRun: ModeRun(laptop));
     }
+
+    /// <summary>"run" with a helper that is a real process, but gets no root rights.</summary>
+    public static ModeRun ModeRun(FakeLaptop laptop) => new()
+    {
+        IsRoot = false,
+        Elevate = args => new("dotnet", [typeof(Demo).Assembly.Location, "tool", laptop.Root, .. args])
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true
+        }
+    };
 }
 
 public sealed class FakeBackend(FakeLaptop laptop) : Backend(laptop)

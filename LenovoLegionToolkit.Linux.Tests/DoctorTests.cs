@@ -139,12 +139,15 @@ public class DoctorTests
     [InlineData("limits", "ppt_pl1_spl=80")]
     [InlineData("gpu", "core=100")]
     [InlineData("cpu-voltage", "-50")]
+    [InlineData("mode-while", "performance")]
     public void PkexecMayRunTheCommandsThatNeedRoot(params string[] args) => Assert.Null(Elevation.Refusal(args, "1000"));
 
     [Theory]
     [InlineData("measure", "--label", "a", "--file", "/etc/profile.d/a.sh")]
     [InlineData("compare", "a", "--file", "/etc/shadow")]
     [InlineData("--dry-run", "measure")]
+    [InlineData("run", "--", "id")]
+    [InlineData("mode-while", "performance", "extra")]
     [InlineData]
     public void PkexecMayRunNothingElse(params string[] args)
     {

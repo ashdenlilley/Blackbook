@@ -16,6 +16,8 @@ public static class Program
         Usage:
           blackbook status [--json]           Show the machine, power mode, limits, charging and battery
           blackbook mode <name>               Set the power mode
+          blackbook run [--mode <name>] -- <command> [args...]
+                                              Use a power mode, performance by default, while a command runs
           blackbook limits <name>=<value>...  Set power limits; needs the "custom" power mode
           blackbook conservation on|off       Stop charging early to protect the battery
           blackbook charge-type <name>        Set the charge type, such as Standard or Long_Life
@@ -37,6 +39,8 @@ public static class Program
           --help      Show this help
 
         "status" lists the names and values that this laptop accepts. Changes need root.
+        "run" runs the command as you, not as root, and returns its exit code. It asks for the password
+        once, at the start, and sets the previous mode again however the command ends.
         "gpu" undoes the change after 30 seconds unless you type "keep". core and memory are offsets.
         A max clock together with a positive core offset is an undervolt. The memory offset counts
         double: memory=1000 raises the memory clock by about 500 MHz.
@@ -66,13 +70,15 @@ public static class Program
         return Run(args, new Sysfs(), Console.Out, Console.Error, Console.In, stop: stop.Token);
     }
 
-    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default, Func<string, INvidiaGpu>? openGpu = null)
+    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default, Func<string, INvidiaGpu>? openGpu = null, ModeRun? modeRun = null)
     {
         openGpu ??= Nvml.Open;
         try
         {
-            var dryRun = args.Contains("--dry-run");
-            switch (args.Where(a => a != "--dry-run").ToArray())
+            // What follows "--" belongs to the command of "run".
+            var own = args.TakeWhile(a => a != "--").ToArray();
+            var dryRun = own.Contains("--dry-run");
+            switch (own.Where(a => a != "--dry-run").Concat(args.Skip(own.Length)).ToArray())
             {
                 case [] or ["--help" or "-h" or "help"]:
                     output.WriteLine(Help);
@@ -90,6 +96,12 @@ public static class Program
                     var mode = FindMode(sysfs);
                     Apply(mode.Current == name ? [] : [mode.Set(name)]);
                     return 0;
+                case ["run", "--", .. var command]:
+                    return (modeRun ?? new()).Run(ModeRun.DefaultMode, command, dryRun, sysfs, output, error, stop);
+                case ["run", "--mode", var name, "--", .. var command]:
+                    return (modeRun ?? new()).Run(name, command, dryRun, sysfs, output, error, stop);
+                case [ModeRun.Helper, var name] when !dryRun:
+                    return ModeRun.Hold(name, sysfs, output, (modeRun ?? new()).WaitForCaller, stop);
                 case ["limits", .. var limits] when limits.Length > 0 && limits.All(l => l.Contains('=')):
                     Apply(PlanLimits(sysfs, limits));
                     return 0;

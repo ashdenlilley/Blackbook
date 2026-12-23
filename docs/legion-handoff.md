@@ -22,7 +22,7 @@ The projects target .NET 9. With only a newer SDK, set `DOTNET_ROLL_FORWARD=Majo
 ## Steps that need the laptop, in this order
 
 1. **Read only.** Save `blackbook doctor`, `blackbook status --json` and `sudo blackbook cpu-voltage --json`. The last one needs `sudo modprobe msr`. Check the model (16IRX8H is assumed), which limits and fans appear, and whether the numbers match what the BIOS or Windows shows.
-2. **Power mode.** Switch through all modes, in the window and in the terminal. Check that the power button light follows, and that `blackbook reset` ends in balanced.
+2. **Power mode.** Switch through all modes, in the window and in the terminal. Check that the power button light follows, and that `blackbook reset` ends in balanced. Then try `blackbook run -- sleep 5`, also with Ctrl+C and by closing the terminal.
 3. **Limits.** In custom, lower `ppt_pl1_spl` by one step. Check that it reads back and that a load respects it. This also shows whether the unit is watts.
 4. **Charging.** Turn conservation on and off.
 5. **GPU.** With a program running on the NVIDIA GPU, try `sudo blackbook gpu core=15`, once without an answer and once with `keep`. Check with `nvidia-smi` that the clock really moves: some drivers accept an offset without using it. Find out whether kept values survive the GPU falling asleep.

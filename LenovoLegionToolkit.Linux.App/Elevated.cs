@@ -11,7 +11,7 @@ namespace LenovoLegionToolkit.Linux.App;
 /// </summary>
 public static class Elevated
 {
-    public const string Tool = "/opt/blackbook/blackbook";
+    public const string Tool = Elevation.Tool;
 
     /// <summary>Returns why nothing can be changed, or null.</summary>
     public static string? Unavailable => File.Exists(Tool) ? null : $"Blackbook is not installed at {Tool}, so nothing can be changed here. Run sudo ./install.sh from the download.";

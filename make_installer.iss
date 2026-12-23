@@ -523,6 +523,8 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Run]
 ; Unregister existing package identity (required for upgrades)
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-AppxPackage -Name 'eef45acd-2cf3-4d7d-9d33-92f37c74cc31' | Remove-AppxPackage -ErrorAction SilentlyContinue"""; Flags: runhidden; StatusMsg: "Removing previous identity..."
+; Drop certificates from earlier builds first (each dev build is signed with its own throwaway certificate)
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-ChildItem 'Cert:\LocalMachine\Root', 'Cert:\LocalMachine\TrustedPeople' | Where-Object {{ $_.Subject -eq 'CN=LenovoLegionToolkit' } | Remove-Item -Force -ErrorAction SilentlyContinue"""; Flags: runhidden; StatusMsg: "Removing previous certificates..."
 ; Trust the self-signed certificate in Trusted People (required for registration)
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Import-Certificate -FilePath '{app}\LenovoLegionToolkit.cer' -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople'"""; Flags: runhidden; StatusMsg: "Trusting application identity..."
 ; Trust the self-signed certificate in Root (required for UIAccess check)

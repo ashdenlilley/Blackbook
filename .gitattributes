@@ -67,3 +67,6 @@
 ###############################################################################
 *.Designer.cs linguist-generated=true
 *.Designer.cs -diff -merge
+
+# Run by bash on Windows runners, where a CRLF checkout breaks it.
+check_rebrand.sh text eol=lf

@@ -7,6 +7,7 @@ using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Controllers;
 using LenovoLegionToolkit.Lib.Listeners;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using LenovoLegionToolkit.WPF.Resources;
 using LenovoLegionToolkit.WPF.Windows.Dashboard;
 using Wpf.Ui.Common;
@@ -113,6 +114,17 @@ public class OverclockDiscreteGPUControl : AbstractRefreshingControl
 
             var enabled = _toggle.IsChecked.Value;
             var (_, info) = _controller.GetState();
+
+            if (enabled)
+            {
+                var owner = Window.GetWindow(this)!;
+                var result = await Task.Run(() => _controller.TryStateAsync(info, t => KeepTuningWindow.Show(owner, t)));
+                if (result != TuningTrialResult.Kept)
+                    OverclockDiscreteGPUSettingsWindow.ShowApplyResult(result);
+                await RefreshAsync();
+                return;
+            }
+
             _controller.SaveState(enabled, info);
             await _controller.ApplyStateAsync(true);
         }

@@ -60,13 +60,14 @@ public sealed class TuningCrashGuard : IDisposable
 
     /// <summary>
     /// Call right before writing to the hardware. Automatic callers must check <see cref="IsSkipped"/> first: getting
-    /// here means the user asked for this tuning, which ends the skip for that kind.
+    /// here means the user asked for this tuning, which ends the skip for that kind. A trial ends it only once kept.
     /// </summary>
-    public void Arm(TuningKind kind)
+    public void Arm(TuningKind kind, bool isTrial = false)
     {
         lock (_lock)
         {
-            _skipped.Remove(kind);
+            if (!isTrial)
+                _skipped.Remove(kind);
             _pending.Add(kind);
             RestartTimer();
 
@@ -85,6 +86,12 @@ public sealed class TuningCrashGuard : IDisposable
                 _onError?.Invoke(ex);
             }
         }
+    }
+
+    public void EndSkip(TuningKind kind)
+    {
+        lock (_lock)
+            _skipped.Remove(kind);
     }
 
     /// <summary>Call when the tuning of that kind has been undone.</summary>

@@ -4619,6 +4619,69 @@ namespace LenovoLegionToolkit.WPF.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Keep.
+        /// </summary>
+        public static string Keep {
+            get {
+                return ResourceManager.GetString("Keep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The new settings are active but not saved yet. Keep them only if the laptop runs normally. Without an answer, Blackbook undoes them in {0} s..
+        /// </summary>
+        public static string KeepTuningWindow_Message {
+            get {
+                return ResourceManager.GetString("KeepTuningWindow_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The settings could not be applied to the GPU. Nothing was saved..
+        /// </summary>
+        public static string KeepTuningWindow_NotApplied_Message {
+            get {
+                return ResourceManager.GetString("KeepTuningWindow_NotApplied_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep the new settings?.
+        /// </summary>
+        public static string KeepTuningWindow_Title {
+            get {
+                return ResourceManager.GetString("KeepTuningWindow_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The new settings were not saved, but the previous settings could not be restored..
+        /// </summary>
+        public static string KeepTuningWindow_UndoFailed_Message {
+            get {
+                return ResourceManager.GetString("KeepTuningWindow_UndoFailed_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The new settings were not saved. The previous settings are active again..
+        /// </summary>
+        public static string KeepTuningWindow_Undone_Message {
+            get {
+                return ResourceManager.GetString("KeepTuningWindow_Undone_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New settings undone.
+        /// </summary>
+        public static string KeepTuningWindow_Undone_Title {
+            get {
+                return ResourceManager.GetString("KeepTuningWindow_Undone_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Windows Dynamic lighting is enabled.
         ///This feature might prevent LLT to control the keyboard.
         ///Click Yes to disable and No to ignore..
@@ -11100,6 +11163,15 @@ namespace LenovoLegionToolkit.WPF.Resources {
         public static string TurnOffMonitorsControl_TurnOff {
             get {
                 return ResourceManager.GetString("TurnOffMonitorsControl_TurnOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Undo.
+        /// </summary>
+        public static string Undo {
+            get {
+                return ResourceManager.GetString("Undo", resourceCulture);
             }
         }
         

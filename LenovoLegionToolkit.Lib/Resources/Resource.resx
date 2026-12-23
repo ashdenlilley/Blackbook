@@ -679,6 +679,9 @@
   <data name="Tuning_GpuClearFailed" xml:space="preserve">
     <value>The new GPU overclock could not be undone. Restart the laptop to clear it.</value>
   </data>
+  <data name="Tuning_GpuNotKept" xml:space="preserve">
+    <value>The GPU overclock was not switched on: its values have not been tried yet. Switch it on from the dashboard and keep them first.</value>
+  </data>
   <data name="Tuning_GpuUndoFailed" xml:space="preserve">
     <value>The previous GPU overclock could not be restored. The GPU now runs without an overclock.</value>
   </data>

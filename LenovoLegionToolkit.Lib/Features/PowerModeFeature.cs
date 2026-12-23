@@ -33,6 +33,8 @@ public class PowerModeFeature(
     public bool AllowAllPowerModesOnBattery { get; set; }
     public PowerModeState? LastPowerModeState { get; set; }
 
+    private volatile bool _isTrialFromOtherMode;
+
     public override async Task<PowerModeState[]> GetAllStatesAsync()
     {
         var mi = await Compatibility.GetMachineInformationAsync().ConfigureAwait(false);
@@ -133,12 +135,23 @@ public class PowerModeFeature(
             return (applied ? TuningTrialResult.Kept : TuningTrialResult.NotApplied, software);
         }
 
-        var result = await tuningGuard.RunTrialAsync(TuningKind.CustomMode,
-            () => ApplyAsync(state),
-            ask,
-            () => godModeController.KeepTrialStateAsync(state),
-            UndoAsync).ConfigureAwait(false);
-        return (result, software);
+        try
+        {
+            var result = await tuningGuard.RunTrialAsync(TuningKind.CustomMode,
+                () =>
+                {
+                    _isTrialFromOtherMode = previousMode != PowerModeState.GodMode;
+                    return ApplyAsync(state);
+                },
+                ask,
+                () => godModeController.KeepTrialStateAsync(state),
+                UndoAsync).ConfigureAwait(false);
+            return (result, software);
+        }
+        finally
+        {
+            _isTrialFromOtherMode = false;
+        }
 
         async Task<bool> ApplyAsync(GodModeState? trialState)
         {
@@ -184,7 +197,20 @@ public class PowerModeFeature(
 
     public async Task SuspendMode(PowerModeState state)
     {
-        LastPowerModeState = await GetStateAsync().ConfigureAwait(false);
+        TuningTrialResult? trialResult = null;
+
+        // The undo goes back to the mode before the trial, so it replaces the switch below instead of adding one.
+        if (_isTrialFromOtherMode)
+        {
+            trialResult = await tuningGuard.EndTrialAsync().ConfigureAwait(false);
+            if (await GetStateAsync().ConfigureAwait(false) != PowerModeState.GodMode)
+                return;
+        }
+
+        // Custom mode must not come back on resume when it was only on for a trial that could not be undone.
+        LastPowerModeState = trialResult is null or TuningTrialResult.Kept
+            ? await GetStateAsync().ConfigureAwait(false)
+            : null;
 
         await SetStateAsync(state).ConfigureAwait(false);
     }

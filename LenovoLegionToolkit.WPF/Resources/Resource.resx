@@ -2401,6 +2401,12 @@ Click No to disable Hardware Sensor feature.</value>
   <data name="OverclockDiscreteGPUSettingsWindow_Overclocking" xml:space="preserve">
     <value>Overclocking</value>
   </data>
+  <data name="OverclockDiscreteGPUSettingsWindow_Saved_Message" xml:space="preserve">
+    <value>Settings saved. They apply when the GPU overclock is switched on.</value>
+  </data>
+  <data name="OverclockDiscreteGPUSettingsWindow_SavedNotKept_Message" xml:space="preserve">
+    <value>Settings saved, but not tried yet. Switch the GPU overclock on from the dashboard to try them. Automations cannot switch it on until you keep them.</value>
+  </data>
   <data name="OverclockDiscreteGPUSettingsWindow_Title" xml:space="preserve">
     <value>Overclock GPU Settings</value>
   </data>

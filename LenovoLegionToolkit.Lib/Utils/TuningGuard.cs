@@ -76,7 +76,9 @@ public class TuningGuard
         }
     }
 
-    public Task EndTrialAsync() => Volatile.Read(ref _trial)?.UndoAndWaitAsync() ?? Task.CompletedTask;
+    /// <summary>Returns null when no trial is running.</summary>
+    public async Task<TuningTrialResult?> EndTrialAsync() =>
+        Volatile.Read(ref _trial) is { } trial ? await trial.UndoAndWaitAsync().ConfigureAwait(false) : null;
 
     // Saved values or another mode went to the hardware (Fn+Q, automation, resume), so the new values are no longer active.
     private void EndReplacedTrial(TuningKind kind)

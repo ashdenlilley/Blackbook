@@ -1699,6 +1699,15 @@ namespace LenovoLegionToolkit.Lib.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The GPU overclock was not switched on: its values have not been tried yet. Switch it on from the dashboard and keep them first..
+        /// </summary>
+        public static string Tuning_GpuNotKept {
+            get {
+                return ResourceManager.GetString("Tuning_GpuNotKept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The previous GPU overclock could not be restored. The GPU now runs without an overclock..
         /// </summary>
         public static string Tuning_GpuUndoFailed {

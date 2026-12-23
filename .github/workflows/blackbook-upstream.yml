@@ -1,0 +1,121 @@
+name: Blackbook Upstream Check
+
+# Tries the next upstream merge without keeping it. Fails only when someone has to act: upstream's
+# master no longer merges, or the merged result fails the rebrand check, the tests or the build.
+# Schedules and manual runs only work while this file is on the repository's default branch.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blackbook-upstream
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  merge:
+
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+      with:
+        ref: blackbook
+        fetch-depth: 0
+        persist-credentials: false
+    # Commit subjects and file names come from upstream: they are only ever printed, indented so
+    # that they cannot close the code block, and never used in a command or a workflow expression.
+    - name: Try the merge
+      id: merge
+      run: |
+        git fetch --quiet --no-tags https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit.git \
+          +refs/heads/master:refs/upstream/master +refs/heads/dev:refs/upstream/dev
+
+        block() { echo '```'; LC_ALL=C tr -d '\000-\010\013-\037' | sed 's/^/    /'; echo '```'; }
+
+        try_merge() {
+          count=$(git rev-list --count "HEAD..refs/upstream/$1")
+          echo "## Upstream $1: $count new commits"
+          if [ "$count" -eq 0 ]; then result=none; return; fi
+          git log -n 200 --format='%h %cs %s' "HEAD..refs/upstream/$1" | block
+
+          status=0
+          git merge-tree --write-tree --name-only --no-messages HEAD "refs/upstream/$1" > "$RUNNER_TEMP/merge" || status=$?
+          case $status in
+            0) result=clean; echo "Merges without conflicts." ;;
+            1) result=conflict; echo "Conflicts in:"; tail -n +2 "$RUNNER_TEMP/merge" | block ;;
+            *) exit "$status" ;;
+          esac
+        }
+
+        {
+          try_merge dev
+          echo "Early warning only: dev is not released yet, so conflicts there do not fail this check."
+        } >> "$GITHUB_STEP_SUMMARY"
+
+        try_merge master >> "$GITHUB_STEP_SUMMARY"
+        echo "result=$result" >> "$GITHUB_OUTPUT"
+        if [ "$result" = conflict ]; then
+          echo "::error::Upstream master no longer merges into blackbook, see the summary"
+          exit 1
+        fi
+        if [ "$result" = clean ]; then
+          tree=$(head -n 1 "$RUNNER_TEMP/merge")
+          git read-tree "$tree"
+          git checkout-index --all --prefix="$RUNNER_TEMP/merged/"
+        fi
+    # Runs blackbook's copy of the script; the merged one could have been changed.
+    - name: Check rebrand
+      if: steps.merge.outputs.result == 'clean'
+      run: |
+        rm -f "$RUNNER_TEMP/merged/check_rebrand.sh"
+        git show HEAD:check_rebrand.sh > "$RUNNER_TEMP/merged/check_rebrand.sh"
+        echo "::stop-commands::$(cat /proc/sys/kernel/random/uuid)"
+        if ! sh "$RUNNER_TEMP/merged/check_rebrand.sh"; then
+          echo "**The rebrand check fails after the merge, see the log.**" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
+    # Building runs upstream's code. The container keeps it away from the runner, whose memory holds
+    # the job token and cache access that could reach other builds.
+    - name: Test and build
+      if: always() && steps.merge.outputs.result == 'clean'
+      run: |
+        echo "::stop-commands::$(cat /proc/sys/kernel/random/uuid)"
+        if docker run --rm --cap-drop=ALL --security-opt=no-new-privileges --user "$(id -u):$(id -g)" \
+          -e HOME=/tmp -v "$RUNNER_TEMP/merged:/src" -w /src mcr.microsoft.com/dotnet/sdk:9.0 sh -ec '
+            dotnet test LenovoLegionToolkit.Tuning.Tests/LenovoLegionToolkit.Tuning.Tests.csproj -c Release
+            dotnet test LenovoLegionToolkit.Linux.Tests/LenovoLegionToolkit.Linux.Tests.csproj -c Release
+            dotnet build LenovoLegionToolkit.WPF/LenovoLegionToolkit.WPF.csproj -c Release -p:EnableWindowsTargeting=true
+            dotnet build LenovoLegionToolkit.CLI/LenovoLegionToolkit.CLI.csproj -c Release -p:EnableWindowsTargeting=true
+          '; then
+          echo "Tests and build pass after the merge. The app was compiled on Linux, not run." >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "**The tests or the build fail after the merge, see the log.**" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
+
+  audit:
+
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+      with:
+        ref: blackbook
+        persist-credentials: false
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 9.0.x
+    - name: Check packages for known vulnerabilities
+      run: bash ./audit_packages.sh | tee -a "$GITHUB_STEP_SUMMARY"

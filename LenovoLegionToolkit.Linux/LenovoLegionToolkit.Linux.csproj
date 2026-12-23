@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Undo the Windows defaults from Directory.Build.props. Left out of the .sln, which the Windows build restores. -->
+	<PropertyGroup>
+		<TargetFramework>net9.0</TargetFramework>
+		<RuntimeIdentifier />
+		<SupportedOSPlatformVersion />
+		<OutputType>Exe</OutputType>
+		<AssemblyName>blackbook</AssemblyName>
+		<!-- Otherwise the self-contained binary needs libicu on the target system. -->
+		<InvariantGlobalization>true</InvariantGlobalization>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\LenovoLegionToolkit.Tuning\LenovoLegionToolkit.Tuning.csproj" />
+	</ItemGroup>
+</Project>

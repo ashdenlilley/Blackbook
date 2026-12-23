@@ -1,0 +1,55 @@
+name: Blackbook Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ blackbook ]
+  pull_request:
+    branches: [ blackbook ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blackbook-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 9.0.x
+    - name: Resolve version
+      id: version
+      run: |
+        base=$(sed -n 's:.*<Version>\([0-9]*\.[0-9]*\.[0-9]*\).*:\1:p' Directory.Build.props)
+        test -n "$base"
+        echo "version=$base.${{ github.run_number }}" | tee -a "$GITHUB_OUTPUT"
+    - name: Test
+      run: |
+        dotnet test LenovoLegionToolkit.Tuning.Tests/LenovoLegionToolkit.Tuning.Tests.csproj -c Release
+        dotnet test LenovoLegionToolkit.Linux.Tests/LenovoLegionToolkit.Linux.Tests.csproj -c Release
+    - name: Publish
+      run: >
+        dotnet publish LenovoLegionToolkit.Linux/LenovoLegionToolkit.Linux.csproj -c Release -r linux-x64 --self-contained
+        -o build -p:PublishSingleFile=true -p:DebugType=None
+        -p:Version=${{ steps.version.outputs.version }} -p:FileVersion=${{ steps.version.outputs.version }}
+    # The runner has none of the Lenovo drivers, so this checks that the binary starts and copes without them.
+    - name: Run
+      run: |
+        ./build/blackbook --help
+        ./build/blackbook status
+    - name: Upload binary
+      uses: actions/upload-artifact@v4
+      with:
+        name: blackbook-linux-${{ steps.version.outputs.version }}
+        path: build/blackbook
+        if-no-files-found: error
+        retention-days: 7

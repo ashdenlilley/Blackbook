@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+
+namespace LenovoLegionToolkit.Linux;
+
+public static class Program
+{
+    private const string Help = """
+        Blackbook for Linux: power modes, power limits and charging of a Lenovo Legion laptop.
+
+        Usage:
+          blackbook status [--json]           Show the machine, power mode, limits, charging and battery
+          blackbook mode <name>               Set the power mode
+          blackbook limits <name>=<value>...  Set power limits; needs the "custom" power mode
+          blackbook conservation on|off       Stop charging early to protect the battery
+          blackbook charge-type <name>        Set the charge type, such as Standard or Long_Life
+          blackbook reset                     Firmware default limits, then the balanced mode
+
+        Options:
+          --dry-run   Check a change and show it without writing anything
+          --version   Show the version
+          --help      Show this help
+
+        "status" lists the names and values that this laptop accepts. Changes need root.
+        Exit codes: 0 done, 1 refused or failed, 2 wrong usage.
+        """;
+
+    public static int Main(string[] args)
+    {
+        // Ctrl+C between two writes would skip the restore; every command ends by itself within seconds.
+        Console.CancelKeyPress += (_, e) => e.Cancel = true;
+        return Run(args, new Sysfs(), Console.Out, Console.Error);
+    }
+
+    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            var dryRun = args.Contains("--dry-run");
+            switch (args.Where(a => a != "--dry-run").ToArray())
+            {
+                case [] or ["--help" or "-h" or "help"]:
+                    output.WriteLine(Help);
+                    return 0;
+                case ["--version"]:
+                    output.WriteLine(typeof(Program).Assembly.GetName().Version);
+                    return 0;
+                case ["status"]:
+                    Status.Read(sysfs).Print(output);
+                    return 0;
+                case ["status", "--json"]:
+                    output.WriteLine(Status.Read(sysfs).ToJson());
+                    return 0;
+                case ["mode", var name]:
+                    var mode = FindMode(sysfs);
+                    Apply(mode.Current == name ? [] : [mode.Set(name)]);
+                    return 0;
+                case ["limits", .. var limits] when limits.Length > 0 && limits.All(l => l.Contains('=')):
+                    Apply(PlanLimits(sysfs, limits));
+                    return 0;
+                case ["conservation", "on" or "off"]:
+                    Apply(new Power(sysfs).SetConservation(args.Contains("on")) is { } change ? [change] : []);
+                    return 0;
+                case ["charge-type", var type]:
+                    var power = new Power(sysfs);
+                    Apply(power.ChargeType == type ? [] : [power.SetChargeType(type)]);
+                    return 0;
+                case ["reset"]:
+                    return Reset(sysfs, dryRun, output, error);
+                default:
+                    error.WriteLine("Wrong usage. See \"blackbook --help\".");
+                    return 2;
+            }
+
+            void Apply(IReadOnlyList<Change> changes)
+            {
+                if (!dryRun)
+                    Changes.Apply(sysfs, changes);
+                if (changes.Count == 0)
+                    output.WriteLine("Already set; nothing to change.");
+                foreach (var change in changes)
+                    output.WriteLine((dryRun ? "Would set " : "Set ") + change);
+            }
+        }
+        catch (CommandException e)
+        {
+            error.WriteLine(e.Message);
+            return 1;
+        }
+    }
+
+    private static PowerMode FindMode(Sysfs sysfs) =>
+        PowerMode.Find(sysfs) ?? throw new CommandException($"The power mode is {PowerMode.Unavailable}.");
+
+    private static IReadOnlyList<Change> PlanLimits(Sysfs sysfs, string[] requests)
+    {
+        var limits = PowerLimit.FindAll(sysfs);
+        if (limits.Count == 0)
+            throw new CommandException($"Power limits are {PowerLimit.Unavailable}.");
+
+        var changes = new List<Change>();
+        var refusals = new List<string>();
+        var names = new HashSet<string>();
+        foreach (var request in requests)
+        {
+            var parts = request.Split('=', 2);
+            if (limits.FirstOrDefault(l => l.Name == parts[0]) is not { } limit)
+                refusals.Add($"{parts[0]}: not offered. Limits: {string.Join(", ", limits.Select(l => l.Name))}");
+            else if (!names.Add(limit.Name))
+                refusals.Add($"{limit.Name}: given more than once");
+            else if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+                refusals.Add($"{limit.Name}: \"{parts[1]}\" is not a whole number");
+            else if (limit.Refusal(value) is { } refusal)
+                refusals.Add(refusal);
+            else if (limit.Current != value)
+                changes.Add(limit.Set(sysfs, value));
+        }
+
+        if (refusals.Count > 0)
+            throw new CommandException(string.Join(Environment.NewLine, refusals) + Environment.NewLine + "Nothing was changed.");
+
+        if (PowerMode.Find(sysfs)?.Current != PowerMode.Custom)
+            throw new CommandException("Power limits only work in the \"custom\" power mode; run \"blackbook mode custom\" first. Nothing was changed.");
+
+        return changes;
+    }
+
+    private static int Reset(Sysfs sysfs, bool dryRun, TextWriter output, TextWriter error)
+    {
+        var mode = FindMode(sysfs);
+        var original = mode.Current;
+        var balanced = mode.Set(PowerMode.Balanced);
+
+        var limits = PowerLimit.FindAll(sysfs);
+        var problems = limits
+            .Select(l => l.Range.DefaultValue is { } value ? l.Refusal(value) : $"{l.Name}: the firmware does not report a default")
+            .OfType<string>()
+            .ToList();
+        var resettable = limits.Where(l => l.Range.DefaultValue is { } value && l.Refusal(value) is null).ToArray();
+
+        if (!dryRun)
+            Changes.CheckWritable(sysfs, resettable.Select(l => l.Path).Append(mode.Path));
+
+        try
+        {
+            if (resettable.Length > 0)
+            {
+                var custom = mode.Set(PowerMode.Custom);
+                if (dryRun)
+                {
+                    foreach (var limit in resettable)
+                        output.WriteLine($"Would set {limit.Name} to its default {limit.Range.DefaultValue} in the custom mode");
+                }
+                else
+                {
+                    if (original != PowerMode.Custom)
+                        Changes.Apply(sysfs, [custom]);
+
+                    // Read again: outside the custom mode the driver shows the limits of the active mode.
+                    var changes = PowerLimit.FindAll(sysfs)
+                        .Where(l => resettable.Any(r => r.Name == l.Name) && l.Current != l.Range.DefaultValue)
+                        .Select(l => l.Set(sysfs, l.Range.DefaultValue!.Value))
+                        .ToArray();
+                    Changes.Apply(sysfs, changes);
+                    foreach (var limit in resettable)
+                        output.WriteLine($"{limit.Name} is at its default {limit.Range.DefaultValue}");
+                }
+            }
+        }
+        catch (CommandException e)
+        {
+            problems.Add(e.Message);
+        }
+
+        // Always end here, even after a failure above: entering balanced makes the firmware drop custom limits.
+        if (!dryRun)
+        {
+            try
+            {
+                Changes.Apply(sysfs, [balanced]);
+            }
+            catch (CommandException e)
+            {
+                throw new CommandException(string.Join(Environment.NewLine, problems.Append(e.Message)));
+            }
+        }
+
+        output.WriteLine(dryRun ? "Would set the power mode to balanced" : "The power mode is balanced");
+
+        if (problems.Count == 0)
+            return 0;
+
+        error.WriteLine("Not every limit was reset:");
+        problems.ForEach(error.WriteLine);
+        return 1;
+    }
+}

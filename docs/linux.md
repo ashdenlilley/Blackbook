@@ -23,6 +23,10 @@ Add `--dry-run` to see what a command would change. `status` lists the values yo
 - `reset` does not change charging.
 - power-profiles-daemon or TuneD may change the power mode as well.
 
+## Fans
+
+`status` shows the fan speeds and whether the firmware offers manual control. Blackbook does not change them yet. The driver takes one target speed per fan, not a curve, and [on a Legion Pro 7 Gen 10](https://github.com/Sl-Sanda-Ru/linux-legion) the fans did not return to automatic after a manual speed until the laptop was fully drained of power. Whether the Gen 8 does the same has to be tested first. The power mode still changes how the fans behave.
+
 ## Measure battery drain
 
 The same two commands exist on both systems: `blackbook` on Linux, `llt` in the installation folder on Windows. They need no root, and on Windows the app does not have to run.
@@ -58,6 +62,7 @@ How to read the result:
 | Power modes | [`lenovo-wmi-gamezone`](https://docs.kernel.org/wmi/devices/lenovo-wmi-gamezone.html) | 6.17 |
 | Limits `ppt_pl1_spl`, `ppt_pl2_sppt`, `ppt_pl3_fppt` | [`lenovo-wmi-other`](https://docs.kernel.org/wmi/devices/lenovo-wmi-other.html) | 6.17 |
 | More `ppt_*` limits | `lenovo-wmi-other` | 7.2 |
+| Fan speeds | `lenovo-wmi-other` | 7.0 |
 | Conservation mode | `ideapad_laptop` (`conservation_mode`) | 4.14 |
 | Charge types `Standard`, `Long_Life` | `ideapad_laptop` ([`charge_types`](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-class-power)) | 6.17 |
 | Charge type `Fast`, where the firmware supports it | `ideapad_laptop` | 6.19 |

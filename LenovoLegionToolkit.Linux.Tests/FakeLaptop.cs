@@ -11,6 +11,7 @@ public sealed class FakeLaptop : Sysfs, IDisposable
     public const string Profile = "sys/class/platform-profile/platform-profile-1";
     public const string Attributes = "sys/class/firmware-attributes/lenovo-wmi-other-0/attributes";
     public const string Battery = "sys/class/power_supply/BAT0";
+    public const string Fans = "sys/class/hwmon/hwmon4";
     public const string ConservationMode = "sys/bus/platform/devices/VPC2004:00/conservation_mode";
 
     private readonly string _root;
@@ -44,6 +45,12 @@ public sealed class FakeLaptop : Sysfs, IDisposable
         laptop.Put($"{Battery}/status", "Discharging");
         laptop.Put($"{Battery}/power_now", "23450000");
         laptop.Put($"{Battery}/charge_types", "Fast [Standard] Long_Life");
+        laptop.Put($"{Fans}/name", "lenovo_wmi_other");
+        laptop.Put($"{Fans}/fan1_input", "2100");
+        laptop.Put($"{Fans}/fan1_target", "0");
+        laptop.Put($"{Fans}/fan1_min", "1700");
+        laptop.Put($"{Fans}/fan1_max", "4900");
+        laptop.Put($"{Fans}/fan2_input", "0");
         laptop.Put("sys/class/power_supply/ADP0/type", "Mains");
         laptop.Put("sys/class/power_supply/ADP0/online", "0");
         return laptop;

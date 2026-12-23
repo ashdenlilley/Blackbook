@@ -21,6 +21,7 @@ public sealed record Status(
     IReadOnlyList<string> ChargeTypeChoices,
     bool? Conservation,
     BatteryStatus? Battery,
+    IReadOnlyList<Fan> Fans,
     bool? AcOnline,
     IReadOnlyDictionary<string, string> Unavailable)
 {
@@ -33,6 +34,7 @@ public sealed record Status(
         var mode = Linux.PowerMode.Find(sysfs);
         var limits = PowerLimit.FindAll(sysfs);
         var power = new Power(sysfs);
+        var fans = Fan.FindAll(sysfs);
 
         var unavailable = new Dictionary<string, string>();
         if (mode is null)
@@ -43,6 +45,8 @@ public sealed record Status(
             unavailable["charging"] = Power.ChargingUnavailable;
         if (power.BatteryName is null)
             unavailable["battery"] = "no battery reported";
+        if (fans.Count == 0)
+            unavailable["fans"] = Fan.Unavailable;
         if (power.AcOnline is null)
             unavailable["acOnline"] = "no AC adapter reported";
 
@@ -64,6 +68,7 @@ public sealed record Status(
             power.ChargeTypes,
             power.Conservation,
             power.BatteryName is { } name ? new(name, power.Percent, power.BatteryStatus, power.Watts) : null,
+            fans,
             power.AcOnline,
             unavailable);
     }
@@ -86,6 +91,12 @@ public sealed record Status(
         Line("Battery", Why("battery") ?? $"{Text(Battery!.Percent)}%, {Battery.State ?? Unknown}, "
             + (Battery.Watts is { } watts ? string.Create(CultureInfo.InvariantCulture, $"{watts:0.0} W") : "power draw not reported"));
         Line("AC adapter", Why("acOnline") ?? (AcOnline == true ? "connected" : "not connected"));
+
+        Line("Fans", Why("fans") ?? "");
+        foreach (var f in Fans)
+            output.WriteLine($"  {f.Name,-16} {Text(f.Rpm)} rpm ("
+                + (f.Target switch { null => "no manual control", 0 => "automatic", { } target => $"set to {target}" })
+                + $", min {Text(f.Min)}, max {Text(f.Max)})");
 
         string? Why(string key) => Unavailable.GetValueOrDefault(key);
         string Text(long? value) => value?.ToString(CultureInfo.InvariantCulture) ?? Unknown;

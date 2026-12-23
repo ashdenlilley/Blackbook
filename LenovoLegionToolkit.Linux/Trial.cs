@@ -47,7 +47,7 @@ public static class Trial
             }).GetAwaiter().GetResult();
 
         var kept = result == TuningTrialResult.Kept;
-        Say(kept ? "Kept until the next restart." : "Undone; the previous values are back.");
+        Say(kept ? "Kept. A restart clears it." : "Undone; the previous values are back.");
         return kept;
 
         void Undo(PosixSignalContext context)

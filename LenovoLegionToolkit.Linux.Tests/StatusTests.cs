@@ -88,4 +88,28 @@ public class StatusTests
 
         Assert.Equal("BAT0", new Power(laptop).BatteryName);
     }
+
+    [Fact]
+    public void ShowsFansWithoutInventingValues()
+    {
+        using var laptop = FakeLaptop.Full();
+        laptop.Put("sys/class/hwmon/hwmon1/name", "nvme");
+        laptop.Put("sys/class/hwmon/hwmon1/fan1_input", "9999");
+
+        var (exitCode, output, _) = laptop.Run("status");
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("2100 rpm (automatic, min 1700, max 4900)", output);
+        Assert.Contains("0 rpm (no manual control, min unknown, max unknown)", output);
+        Assert.DoesNotContain("9999", output);
+    }
+
+    [Fact]
+    public void SaysWhyFansAreMissing()
+    {
+        using var laptop = FakeLaptop.Full();
+        laptop.Remove(FakeLaptop.Fans);
+
+        Assert.Contains(Fan.Unavailable, laptop.Run("status").Output);
+    }
 }

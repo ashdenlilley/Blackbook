@@ -73,8 +73,8 @@ public class MeasureTests
         {
             var output = new StringWriter();
             string[] measure = ["measure", "--minutes", "1", "--file", file, "--label", "idle"];
-            Assert.Equal(0, Program.Run(measure, laptop, output, output, new InstantTime()));
-            Assert.Equal(0, Program.Run(measure, laptop, output, output, new InstantTime()));
+            Assert.Equal(0, Program.Run(measure, laptop, output, output, time: new InstantTime()));
+            Assert.Equal(0, Program.Run(measure, laptop, output, output, time: new InstantTime()));
 
             Assert.All(BatteryRun.Load(file), run => Assert.Equal((6, 23.45), (run.Samples, double.Round(run.AverageWatts, 6))));
             Assert.Matches("6, 0 missing +6, 0 missing", laptop.Run("compare", "idle", "--file", file).Output);

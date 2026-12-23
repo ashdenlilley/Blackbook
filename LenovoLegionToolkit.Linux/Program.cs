@@ -39,17 +39,17 @@ public static class Program
     public static int Main(string[] args)
     {
         // Ctrl+C between two writes would skip the restore; every command that writes ends by itself within seconds.
-        // Only "measure" listens to the token.
+        // Only "measure" and tuning trials listen to the token.
         var stop = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
         {
             e.Cancel = true;
             stop.Cancel();
         };
-        return Run(args, new Sysfs(), Console.Out, Console.Error, stop: stop.Token);
+        return Run(args, new Sysfs(), Console.Out, Console.Error, Console.In, stop: stop.Token);
     }
 
-    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TimeProvider? time = null, CancellationToken stop = default)
+    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default)
     {
         try
         {

@@ -8,7 +8,8 @@ namespace LenovoLegionToolkit.Tuning;
 public enum TuningKind
 {
     CustomMode,
-    GpuOverclock
+    GpuOverclock,
+    CpuVoltage
 }
 
 /// <summary>

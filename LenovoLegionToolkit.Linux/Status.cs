@@ -94,6 +94,7 @@ public sealed record Status(
         Line("Battery", Why("battery") ?? $"{Text(Battery!.Percent)}%, {Battery.State ?? Unknown}, "
             + (Battery.Watts is { } watts ? string.Create(CultureInfo.InvariantCulture, $"{watts:0.0} W") : "power draw not reported"));
         Line("AC adapter", Why("acOnline") ?? (AcOnline == true ? "connected" : "not connected"));
+        Line("CPU voltage", "run \"sudo blackbook cpu-voltage\"");
 
         Line("Fans", Why("fans") ?? "");
         foreach (var f in Fans)

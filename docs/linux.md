@@ -20,7 +20,7 @@ Add `--dry-run` to see what a command would change. `status` lists the values yo
 - Limits can only be changed in the `custom` mode. The firmware drops them when you switch to another mode.
 - Every requested limit is checked before the first write. If a write fails or does not read back, the previous values are restored.
 - Limits are printed as the driver reports them; the kernel does not document their unit.
-- `reset` does not change charging.
+- `reset` does not change charging or the CPU voltage; that has `cpu-voltage reset`.
 - power-profiles-daemon or TuneD may change the power mode as well.
 
 ## Fans
@@ -43,6 +43,27 @@ The values are examples of the syntax, not advice. A change is active for 30 sec
 - The driver cannot report the cap. `blackbook` remembers the last one it set until the next boot and shows it as unconfirmed. Undo goes back to that cap, or to no cap if there is none. A cap set by another tool, such as `nvidia-smi -lgc`, is unknown: undo and `reset` do not bring it back.
 - The driver forgets all of this at a restart, and possibly earlier: when no program uses the GPU, it may unload its state unless `nvidia-persistenced` runs.
 - `status` does not wake a sleeping GPU. The `gpu` commands and `reset` do.
+
+## Lower the CPU voltage
+
+This lowers heat and power use, if the BIOS allows it. It works only on the i9-13900HX.
+
+> **An offset that is too low can freeze the laptop and lose unsaved work.** Save everything first. Errors can also appear hours after the 30 seconds, under a light load as well, and can silently damage data. If anything crashes, go back to a higher offset.
+
+```bash
+sudo modprobe msr                 # once after each start
+sudo ./blackbook cpu-voltage      # offsets and locks; add --json for scripts
+sudo ./blackbook cpu-voltage -30  # core and cache together
+sudo ./blackbook cpu-voltage reset
+```
+
+- A new offset is undone after 30 seconds unless you type `keep`. `reset` sets both offsets to 0 at once.
+- The lowest offset is -100 mV, and each step can go at most 30 mV lower. Test each step before the next one.
+- Nothing is saved or applied at startup, and a restart clears it. Sleep may clear it too: other tools set it again after each suspend or hibernation. Check with `sudo ./blackbook cpu-voltage` after waking up.
+- It names the overclocking lock, undervolt protection, kernel lockdown (usually from Secure Boot), `msr.allow_writes=off` and a missing `msr` module. `unknown` does not mean unlocked. If an offset does not read back, the previous one is restored.
+- Intel does not document these CPU registers completely. The kernel logs a warning and marks itself as tainted when a program writes to them, which is expected; showing the offsets does this too, also with `--dry-run`.
+- Core and cache share one supply that follows the higher request, so both get the same offset. The offset applies to the whole CPU. The separate cache of the efficiency cores is left alone, which may limit the effect.
+- Do not run another undervolting tool at the same time.
 
 ## Measure battery drain
 

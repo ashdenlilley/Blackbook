@@ -15,4 +15,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\LenovoLegionToolkit.Linux\LenovoLegionToolkit.Linux.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Include="..\LenovoLegionToolkit.Tuning.Tests\InstantTime.cs" />
+	</ItemGroup>
 </Project>

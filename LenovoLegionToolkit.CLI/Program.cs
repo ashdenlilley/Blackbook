@@ -6,6 +6,7 @@ using System.CommandLine.IO;
 using System.CommandLine.Parsing;
 using System.Threading.Tasks;
 using LenovoLegionToolkit.CLI.Lib;
+using LenovoLegionToolkit.Tuning;
 
 namespace LenovoLegionToolkit.CLI;
 
@@ -17,7 +18,7 @@ public class Program
     {
         var root = new RootCommand("Utility that controls Blackbook from command line.\n\n" +
                                    "Blackbook must be running in the background and CLI setting must be " +
-                                   "turned on for this utility to work.");
+                                   "turned on for this utility to work, except for measure and compare.");
 
         var builder = new CommandLineBuilder(root)
             .UseDefaults()
@@ -27,6 +28,8 @@ public class Program
         root.AddCommand(BuildFeatureCommand());
         root.AddCommand(BuildSpectrumCommand());
         root.AddCommand(BuildRGBCommand());
+        root.AddCommand(BuildMeasureCommand());
+        root.AddCommand(BuildCompareCommand());
 
         return builder.Build();
     }
@@ -290,6 +293,50 @@ public class Program
         {
             await IpcClient.SetRGBPresetAsync($"{value}");
         }, valueArgument);
+
+        return cmd;
+    }
+
+    private static Command BuildMeasureCommand()
+    {
+        var labelOption = new Option<string>("--label", "Name of the run, used by compare") { IsRequired = true };
+        var minutesOption = new Option<int>("--minutes", () => BatteryCommands.DefaultMinutes, "How long to measure");
+        minutesOption.AddValidator(result =>
+        {
+            if (result.Tokens.Count == 1 && int.TryParse(result.Tokens[0].Value, out var minutes) && minutes < 1)
+                result.ErrorMessage = "--minutes should be 1 or more";
+        });
+        var fileOption = new Option<string>("--file", () => BatteryCommands.DefaultFile, "Results file that the run is added to");
+
+        var cmd = new Command("measure", "Measure the battery drain and save the result; Ctrl+C stops early");
+        cmd.AddOption(labelOption);
+        cmd.AddOption(minutesOption);
+        cmd.AddOption(fileOption);
+        cmd.SetHandler(async context =>
+        {
+            using var battery = new Battery();
+            context.ExitCode = await BatteryCommands.MeasureAsync(battery.Read,
+                context.ParseResult.GetValueForOption(labelOption)!,
+                context.ParseResult.GetValueForOption(minutesOption),
+                context.ParseResult.GetValueForOption(fileOption),
+                Console.Out, Console.Error, stop: context.GetCancellationToken());
+        });
+
+        return cmd;
+    }
+
+    private static Command BuildCompareCommand()
+    {
+        var labelArgument = new Argument<string[]>("label", "Labels of the runs") { Arity = ArgumentArity.OneOrMore };
+        var fileOption = new Option<string[]>("--file", () => [BatteryCommands.DefaultFile], "Results file; repeat it to use several");
+
+        var cmd = new Command("compare", "Show all measured runs with these labels side by side");
+        cmd.AddArgument(labelArgument);
+        cmd.AddOption(fileOption);
+        cmd.SetHandler(context => context.ExitCode = BatteryCommands.Compare(
+            context.ParseResult.GetValueForArgument(labelArgument),
+            context.ParseResult.GetValueForOption(fileOption)!,
+            Console.Out, Console.Error));
 
         return cmd;
     }

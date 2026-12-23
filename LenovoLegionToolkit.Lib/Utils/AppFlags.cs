@@ -136,6 +136,9 @@ public class AppFlags
         set { _disableConflictingSoftwareWarning = value; Save(); }
     }
 
+    // Not written by Save(): a one-off recovery flag must not stick because another flag was changed.
+    public bool SafeStart { get; }
+
     public static void Initialize(IEnumerable<string>? startupArgs)
     {
         _instance = new AppFlags(startupArgs);
@@ -181,7 +184,7 @@ public class AppFlags
         _proxyAllowAllCerts = BoolValue(args, "--proxy-allow-all-certs");
         _disableUpdateChecker = BoolValue(args, "--disable-update-checker");
         _disableConflictingSoftwareWarning = BoolValue(args, "--disable-conflicting-software-warning");
-
+        SafeStart = BoolValue(args, "--safe-start");
     }
 
     private void Save()
@@ -258,5 +261,6 @@ public class AppFlags
         $" {nameof(ProxyPassword)}: {ProxyPassword}," +
         $" {nameof(ProxyAllowAllCerts)}: {ProxyAllowAllCerts}," +
         $"{nameof(DisableUpdateChecker)}: {DisableUpdateChecker}, " +
-        $" {nameof(DisableConflictingSoftwareWarning)}: {DisableConflictingSoftwareWarning}";
+        $" {nameof(DisableConflictingSoftwareWarning)}: {DisableConflictingSoftwareWarning}," +
+        $" {nameof(SafeStart)}: {SafeStart}";
 }

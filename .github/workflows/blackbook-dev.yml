@@ -59,6 +59,9 @@ jobs:
           if (-not (Test-Path $file)) { throw "Certificate generation did not produce $file" }
         }
       shell: powershell
+    - name: Test
+      run: dotnet test LenovoLegionToolkit.Tuning.Tests\LenovoLegionToolkit.Tuning.Tests.csproj -c Release
+      shell: cmd
     # "call" plus an explicit check: a bare "exit /b" in the script does not reliably set cmd's own exit code.
     - name: Build
       run: |

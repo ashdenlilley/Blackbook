@@ -33,6 +33,7 @@ using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using LenovoLegionToolkit.WPF.CLI;
 using LenovoLegionToolkit.WPF.Controls.Custom;
 using LenovoLegionToolkit.WPF.Extensions;
@@ -79,6 +80,7 @@ public partial class App
     private Mutex? _singleInstanceMutex;
     private EventWaitHandle? _singleInstanceWaitHandle;
     private bool _showPawnIONotify;
+    private TuningGuard? _tuningGuard;
 
     private readonly List<Task> _deferredInitTasks = [];
 
@@ -117,6 +119,11 @@ public partial class App
                 InitOsd();
                 InitAppMessages();
                 LogIdentityStatus();
+
+                if (_tuningGuard?.LastNotification is { } tuningNotification)
+                {
+                    MessagingCenter.Publish(new NotificationMessage(NotificationType.TuningWarning, tuningNotification));
+                }
 
                 if (AppFlags.Instance.Debug)
                 {
@@ -228,6 +235,8 @@ public partial class App
         }
 
         Log.Instance.Trace($"Starting... [version={Assembly.GetEntryAssembly()?.GetName().Version}, build={Assembly.GetEntryAssembly()?.GetBuildDateTimeString()}, os={Environment.OSVersion}, dotnet={Environment.Version}]");
+
+        _tuningGuard = IoCContainer.Resolve<TuningGuard>();
 
         var totalSw = Stopwatch.StartNew();
 
@@ -393,6 +402,7 @@ public partial class App
 
     private void Application_Exit(object sender, ExitEventArgs e)
     {
+        _tuningGuard?.ClearAll();
         _singleInstanceMutex?.Close();
     }
 
@@ -450,6 +460,7 @@ public partial class App
             var reason = e.ReasonSessionEnding == ReasonSessionEnding.Logoff ? "Logoff" : "Shutdown";
             Log.Instance.Trace($"System SessionEnding triggered. Reason: {reason}");
 
+            _tuningGuard?.ClearAll();
             ExecuteShutdownLogic();
         }
         catch (Exception ex)
@@ -973,7 +984,7 @@ public partial class App
     {
         var feature = IoCContainer.Resolve<AmdOverclockingController>();
 
-        if (feature.IsActive() && !feature.DoNotApply && feature.IsSupported())
+        if (feature.IsActive() && !feature.DoNotApply && feature.IsSupported() && !IoCContainer.Resolve<TuningGuard>().IsSkipped(TuningKind.CustomMode))
         {
             await feature.ApplyInternalProfileAsync().ConfigureAwait(false);
         }

@@ -33,6 +33,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\LenovoLegionToolkit.Tuning\LenovoLegionToolkit.Tuning.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Compile Update="Resources\Resource.Designer.cs">
 			<DesignTime>True</DesignTime>
 			<AutoGen>True</AutoGen>

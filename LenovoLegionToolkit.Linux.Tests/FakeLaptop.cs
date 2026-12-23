@@ -22,6 +22,10 @@ public sealed class FakeLaptop : Sysfs, IDisposable
     /// <summary>Returns true to swallow a write (path, value), or throws to fail it.</summary>
     public Func<string, string, bool> Intercept { get; set; } = (_, _) => false;
 
+    public FakeCpu? Cpu { get; set; }
+
+    public override IMsr Msr => Cpu ?? base.Msr;
+
     public FakeLaptop() : this(Directory.CreateTempSubdirectory("blackbook-").FullName) { }
 
     /// <summary>What opening the driver library returns; null means that the library is missing.</summary>

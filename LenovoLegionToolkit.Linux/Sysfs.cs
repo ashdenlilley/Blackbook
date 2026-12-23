@@ -8,7 +8,7 @@ using System.Text;
 namespace LenovoLegionToolkit.Linux;
 
 /// <summary>Reads and writes kernel attributes. Paths are relative to <paramref name="root"/>, which is "/" outside tests.</summary>
-public class Sysfs(string root = "/")
+public partial class Sysfs(string root = "/")
 {
     /// <summary>Returns null when the attribute is missing or the driver fails the read.</summary>
     public string? Read(string path)

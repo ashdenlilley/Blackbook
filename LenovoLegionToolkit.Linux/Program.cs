@@ -22,6 +22,8 @@ public static class Program
           blackbook gpu [core=<MHz>] [memory=<MHz>] [max-clock=<MHz>|off]
                                               Overclock or undervolt the NVIDIA GPU, on trial
           blackbook gpu reset                 GPU offsets back to 0, no max clock
+          blackbook cpu-voltage [--json]      Show the CPU voltage offsets and locks; needs root
+          blackbook cpu-voltage <mV>|reset    Lower the core and cache voltage, such as -30, or undo it
           blackbook reset                     Firmware default limits, then the balanced mode, then "gpu reset"
           blackbook measure --label <text> [--minutes <n>] [--file <path>]
                                               Measure the battery drain and save the result
@@ -37,6 +39,8 @@ public static class Program
         "gpu" undoes the change after 30 seconds unless you type "keep". core and memory are offsets.
         A max clock together with a positive core offset is an undervolt. The memory offset counts
         double: memory=1000 raises the memory clock by about 500 MHz.
+        "cpu-voltage" undoes a new offset after 30 seconds unless you type "keep". An offset that is
+        too low can freeze the laptop and lose unsaved work, also hours later. A restart clears it.
         "measure" takes 15 minutes by default and only works on battery. Results go to
         blackbook-measurements.jsonl in your home directory unless --file says otherwise.
         Exit codes: 0 done, 1 refused, failed or undone, 2 wrong usage.
@@ -89,6 +93,8 @@ public static class Program
                     var power = new Power(sysfs);
                     Apply(power.ChargeType == type ? [] : [power.SetChargeType(type)]);
                     return 0;
+                case ["cpu-voltage", .. var options]:
+                    return CpuVoltage.Run(options, dryRun, sysfs, input ?? TextReader.Null, output, time, stop) ?? WrongUsage();
                 case ["reset"]:
                     var exitCode = 1;
                     try

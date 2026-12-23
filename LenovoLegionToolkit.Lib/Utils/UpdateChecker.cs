@@ -41,7 +41,8 @@ public class UpdateChecker
     private Update[] _updates = [];
     public UpdateFromServer? UpdateFromServer;
 
-    public bool Disable { get; set; }
+    // Blackbook: off by default, so losing the assignment in App.xaml.cs cannot turn updates back on.
+    public bool Disable { get; set; } = true;
     public UpdateCheckStatus Status { get; set; }
 
     public UpdateChecker(HttpClientFactory httpClientFactory)

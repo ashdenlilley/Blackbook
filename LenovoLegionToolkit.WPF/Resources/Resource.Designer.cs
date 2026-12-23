@@ -124,6 +124,15 @@ namespace LenovoLegionToolkit.WPF.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Modified from Lenovo Legion Toolkit, December 2026. GPL-3.0.
+        /// </summary>
+        public static string AboutPage_ModifiedNotice {
+            get {
+                return ResourceManager.GetString("AboutPage_ModifiedNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Project website on GitHub.
         /// </summary>
         public static string AboutPage_ProjectWebsiteOnGitHub {

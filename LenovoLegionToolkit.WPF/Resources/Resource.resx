@@ -138,6 +138,9 @@
   <data name="AboutPage_Log" xml:space="preserve">
     <value>Log</value>
   </data>
+  <data name="AboutPage_ModifiedNotice" xml:space="preserve">
+    <value>Modified from Lenovo Legion Toolkit, December 2026. GPL-3.0.</value>
+  </data>
   <data name="AboutPage_ProjectWebsiteOnGitHub" xml:space="preserve">
     <value>Project website on GitHub</value>
   </data>

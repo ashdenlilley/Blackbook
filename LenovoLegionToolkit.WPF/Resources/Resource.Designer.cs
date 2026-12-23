@@ -7985,7 +7985,7 @@ namespace LenovoLegionToolkit.WPF.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Run a script or a program..
+        ///   Looks up a localized string similar to Run a script or a program, without administrator rights..
         /// </summary>
         public static string RunAutomationStepControl_Message {
             get {

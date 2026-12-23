@@ -302,6 +302,8 @@ On some laptops, it is possible to change the boot logo (the default "Legion" im
 
 You can use "Run" step in Actions to start any program or script from Actions. To configure it, you need to provide path to the executable (`.exe`) or a script (`.bat`). Optionally, you can also provide arguments that the script or program supports - just like running anything from command line.
 
+Programs and scripts run as the signed-in user, without administrator rights, even though the app itself has them. Otherwise any program on your PC could edit the saved Actions and gain administrator rights. If a command needs them, such as `powercfg /hibernate off`, create a task in Task Scheduler with "Run with highest privileges", keep its script in a folder that only administrators can change, and start it from the "Run" step: executable path `schtasks`, arguments `/run /tn "Task name"`. If the Windows desktop (Explorer) is not running, or runs as administrator itself, the step fails and nothing is started.
+
 <details>
 <summary>Examples</summary>
 

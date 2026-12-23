@@ -103,11 +103,14 @@ public sealed class FakeLaptop : Sysfs, IDisposable
         Writes.Add($"{(path.EndsWith("/current_value") ? path.Split('/')[^2] : Path.GetFileName(path))}={value}");
     }
 
-    public (int ExitCode, string Output, string Error) Run(params string[] args)
+    public (int ExitCode, string Output, string Error) Run(params string[] args) => Answer("", args);
+
+    /// <summary>Runs a command that asks for an answer; "" is a closed input.</summary>
+    public (int ExitCode, string Output, string Error) Answer(string input, params string[] args)
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        return (Program.Run(args, this, output, error), output.ToString(), error.ToString());
+        return (Program.Run(args, this, output, error, new StringReader(input)), output.ToString(), error.ToString());
     }
 
     public void Dispose() => Directory.Delete(_root, true);

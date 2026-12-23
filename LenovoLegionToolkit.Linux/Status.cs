@@ -31,7 +31,8 @@ public sealed record Status(
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public static Status Read(Sysfs sysfs, Func<string, INvidiaGpu> openGpu)
+    /// <param name="openGpu">Null leaves the GPU out: a process that has opened its driver library keeps it awake.</param>
+    public static Status Read(Sysfs sysfs, Func<string, INvidiaGpu>? openGpu)
     {
         var mode = Linux.PowerMode.Find(sysfs);
         var limits = PowerLimit.FindAll(sysfs);
@@ -72,7 +73,7 @@ public sealed record Status(
             power.BatteryName is { } name ? new(name, power.Percent, power.BatteryStatus, power.Watts) : null,
             fans,
             power.AcOnline,
-            Linux.Gpu.ReadStatus(sysfs, openGpu, unavailable),
+            openGpu is null ? null : Linux.Gpu.ReadStatus(sysfs, openGpu, unavailable),
             unavailable);
     }
 

@@ -29,6 +29,7 @@ public static class Program
                                               Measure the battery drain and save the result
           blackbook compare <label>... [--file <path>]...
                                               Show all runs with these labels side by side
+          blackbook doctor                    Check what this system still needs; changes nothing
 
         Options:
           --dry-run   Check a change and show it without writing anything
@@ -48,6 +49,12 @@ public static class Program
 
     public static int Main(string[] args)
     {
+        if (Elevation.Refusal(args) is { } refusal)
+        {
+            Console.Error.WriteLine(refusal);
+            return 1;
+        }
+
         // Ctrl+C between two writes would skip the restore; every command that writes ends by itself within seconds.
         // Only "measure" and tuning trials listen to the token.
         var stop = new CancellationTokenSource();
@@ -110,6 +117,8 @@ public static class Program
                     return Gpu.Reset(dryRun, sysfs, openGpu, output, error);
                 case ["gpu", .. var settings] when settings.Length > 0 && settings.All(s => s.Contains('=')):
                     return Gpu.Set(settings, dryRun, sysfs, openGpu, input ?? TextReader.Null, output, time, stop);
+                case ["doctor"] when !dryRun:
+                    return Doctor.Run(sysfs, output);
                 case ["measure", .. var options] when !dryRun:
                     return Measure(options);
                 case ["compare", .. var options] when !dryRun:

@@ -1,0 +1,201 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LenovoLegionToolkit.Linux.App.App"
+             Name="Blackbook">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Canvas" Color="#F5F6F8" />
+          <SolidColorBrush x:Key="Nav" Color="#ECEEF2" />
+          <SolidColorBrush x:Key="Card" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Line" Color="#DCDFE5" />
+          <SolidColorBrush x:Key="Hover" Color="#E3E6EC" />
+          <SolidColorBrush x:Key="Ink" Color="#1A1C21" />
+          <SolidColorBrush x:Key="Muted" Color="#5A606C" />
+          <SolidColorBrush x:Key="Accent" Color="#3B54CC" />
+          <SolidColorBrush x:Key="AccentHover" Color="#2F46B3" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#E6EAFB" />
+          <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Good" Color="#1B7340" />
+          <SolidColorBrush x:Key="Warn" Color="#8F5200" />
+          <SolidColorBrush x:Key="WarnSoft" Color="#FFF3DC" />
+          <SolidColorBrush x:Key="Bad" Color="#B3261E" />
+          <!-- Fluent greys out disabled numbers so far that they cannot be read. -->
+          <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#5A606C" />
+          <SolidColorBrush x:Key="SliderThumbBackgroundDisabled" Color="#5A606C" />
+          <SolidColorBrush x:Key="SliderTrackValueFillDisabled" Color="#5A606C" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Canvas" Color="#15161A" />
+          <SolidColorBrush x:Key="Nav" Color="#1B1D22" />
+          <SolidColorBrush x:Key="Card" Color="#1F2127" />
+          <SolidColorBrush x:Key="Line" Color="#32353E" />
+          <SolidColorBrush x:Key="Hover" Color="#2A2D35" />
+          <SolidColorBrush x:Key="Ink" Color="#ECEDF1" />
+          <SolidColorBrush x:Key="Muted" Color="#A3A8B5" />
+          <SolidColorBrush x:Key="Accent" Color="#9DB0FF" />
+          <SolidColorBrush x:Key="AccentHover" Color="#B6C4FF" />
+          <SolidColorBrush x:Key="AccentSoft" Color="#2B3152" />
+          <SolidColorBrush x:Key="OnAccent" Color="#12142A" />
+          <SolidColorBrush x:Key="Good" Color="#6FD39A" />
+          <SolidColorBrush x:Key="Warn" Color="#F2BE5C" />
+          <SolidColorBrush x:Key="WarnSoft" Color="#362B16" />
+          <SolidColorBrush x:Key="Bad" Color="#FF8F86" />
+          <!-- Fluent greys out disabled numbers so far that they cannot be read. -->
+          <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#A3A8B5" />
+          <SolidColorBrush x:Key="SliderThumbBackgroundDisabled" Color="#A3A8B5" />
+          <SolidColorBrush x:Key="SliderTrackValueFillDisabled" Color="#A3A8B5" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#3B54CC" RegionColor="#F5F6F8" />
+        <ColorPaletteResources x:Key="Dark" Accent="#8AA0FF" RegionColor="#15161A" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontSize" Value="28" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.text">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="LineHeight" Value="20" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="LineHeight" Value="19" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource Card}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="20" />
+    </Style>
+    <Style Selector="Border.pill">
+      <Setter Property="Background" Value="{DynamicResource WarnSoft}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.pill > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Warn}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="16,8" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource Card}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Hover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentHover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentHover}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+    </Style>
+
+    <!-- Choices keep their active look while a command runs, so the mode stays readable. -->
+    <Style Selector="Button.active">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.active:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.active:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="NumericUpDown">
+      <Setter Property="Background" Value="{DynamicResource Canvas}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="NumericUpDown /template/ RepeatButton">
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+
+    <Style Selector="TabControl">
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="MinWidth" Value="184" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="Margin" Value="12,2" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TabItem:selected">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource Hover}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="TabItem:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </Application.Styles>
+</Application>

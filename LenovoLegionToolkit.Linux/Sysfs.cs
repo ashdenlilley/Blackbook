@@ -30,6 +30,8 @@ public partial class Sysfs(string root = "/")
 
     public bool Exists(string path) => File.Exists(Path.Combine(root, path));
 
+    public bool DirectoryExists(string path) => Directory.Exists(Path.Combine(root, path));
+
     public IReadOnlyList<string> Directories(string path)
     {
         try

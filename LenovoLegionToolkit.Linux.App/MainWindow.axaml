@@ -1,0 +1,323 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:LenovoLegionToolkit.Linux.App"
+        xmlns:core="using:LenovoLegionToolkit.Linux"
+        x:Class="LenovoLegionToolkit.Linux.App.MainWindow"
+        x:DataType="app:MainViewModel"
+        Title="Blackbook"
+        Icon="/Assets/logo.png"
+        Width="980" Height="740" MinWidth="720" MinHeight="520"
+        Background="{DynamicResource Canvas}"
+        Foreground="{DynamicResource Ink}">
+
+  <Window.Styles>
+    <Style Selector="ScrollViewer.page">
+      <Setter Property="Padding" Value="32,28" />
+      <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="StackPanel.page">
+      <Setter Property="Spacing" Value="16" />
+      <Setter Property="MaxWidth" Value="760" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+  </Window.Styles>
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="app:Choice">
+      <Button Content="{Binding Label}" Command="{Binding Select}" Classes.active="{Binding IsActive}"
+              AutomationProperties.Name="{Binding Description}" Margin="0,0,8,8" MinWidth="96" HorizontalContentAlignment="Center" />
+    </DataTemplate>
+
+    <DataTemplate DataType="app:Setting">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,20">
+        <WrapPanel ItemSpacing="10" VerticalAlignment="Center" Margin="0,0,16,0">
+          <TextBlock Classes="text" Text="{Binding Label}" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" Text="{Binding Detail}" IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center" />
+          <Border Classes="pill" IsVisible="{Binding IsEdited}"><TextBlock Text="Not applied" /></Border>
+        </WrapPanel>
+        <NumericUpDown Grid.Column="1" Grid.RowSpan="2" Width="148" VerticalAlignment="Center" CornerRadius="8"
+                       Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="{Binding Step}" Value="{Binding Wanted}"
+                       FormatString="0" ParsingNumberStyle="AllowLeadingSign" PlaceholderText="{Binding Unit}" AutomationProperties.Name="{Binding Label}" />
+        <TextBlock Grid.Row="1" Classes="muted" Text="{Binding State}" Margin="0,2,16,0" />
+        <Slider Grid.Row="2" Grid.ColumnSpan="2" IsVisible="{Binding HasSlider}"
+                Minimum="{Binding SliderMinimum}" Maximum="{Binding SliderMaximum}" TickFrequency="{Binding SliderStep}" IsSnapToTickEnabled="True"
+                SmallChange="{Binding SliderStep}" LargeChange="{Binding SliderPage}" Value="{Binding SliderValue}" AutomationProperties.Name="{Binding Label}" />
+      </Grid>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid RowDefinitions="*,Auto">
+    <Border Width="208" HorizontalAlignment="Left" Background="{DynamicResource Nav}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" />
+    <TabControl TabStripPlacement="Left" SelectedIndex="{Binding PageIndex}">
+      <TabControl.Styles>
+        <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+          <Setter Property="Margin" Value="0,12" />
+        </Style>
+      </TabControl.Styles>
+
+      <TabItem Header="Overview">
+        <ScrollViewer Classes="page">
+          <StackPanel Classes="page">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="title" Text="{Binding Machine}" />
+              <TextBlock Classes="muted" Text="{Binding System}" />
+            </StackPanel>
+
+            <Border Classes="card" IsVisible="{Binding ChangesUnavailable, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Classes="text" Text="{Binding ChangesUnavailable}" />
+            </Border>
+
+            <Border Classes="card" IsVisible="{Binding HasStatus}">
+              <Panel>
+                <StackPanel Spacing="6" IsVisible="{Binding !HasBattery}">
+                  <TextBlock Classes="heading" Text="Battery" />
+                  <TextBlock Classes="muted" Text="{Binding BatteryReason}" />
+                </StackPanel>
+                <StackPanel Spacing="14" IsVisible="{Binding HasBattery}">
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="muted" Text="Battery" />
+                      <TextBlock Classes="value" Text="{Binding BatteryPercent}" />
+                      <TextBlock Classes="muted" Text="{Binding BatteryState}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Classes="muted" Text="Power" />
+                      <TextBlock Classes="value" Text="{Binding BatteryWatts}" />
+                      <TextBlock Classes="muted" Text="{Binding WattsCaption}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="2">
+                      <TextBlock Classes="muted" Text="Power mode" />
+                      <TextBlock Classes="value" Text="{Binding ModeText}" />
+                      <TextBlock Classes="muted" Text="{Binding Ac, StringFormat='AC adapter: {0}'}" />
+                    </StackPanel>
+                  </Grid>
+                  <ProgressBar Value="{Binding BatteryLevel}" IsVisible="{Binding HasPercent}" Height="8" CornerRadius="4" MinHeight="8"
+                               Foreground="{DynamicResource Accent}" Background="{DynamicResource Hover}" AutomationProperties.Name="Battery level" />
+                </StackPanel>
+              </Panel>
+            </Border>
+
+            <Border Classes="card" IsVisible="{Binding HasStatus}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="heading" Text="Battery conservation" />
+                  <TextBlock Classes="muted" Text="Stops charging early, which is easier on a battery that stays plugged in." IsVisible="{Binding HasConservation}" />
+                  <TextBlock Classes="muted" Text="{Binding ChargeType}" IsVisible="{Binding ChargeType, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Classes="muted" Text="{Binding ConservationReason}" IsVisible="{Binding !HasConservation}" />
+                </StackPanel>
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding ConservationChoices}" IsVisible="{Binding HasConservation}" VerticalAlignment="Center" Margin="0,8,-8,0">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+              </Grid>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Power">
+        <ScrollViewer Classes="page">
+          <StackPanel Classes="page">
+            <TextBlock Classes="title" Text="Power" />
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="heading" Text="Power mode" />
+                <TextBlock Classes="muted" Text="{Binding ModeReason}" IsVisible="{Binding ModeReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ItemsControl ItemsSource="{Binding Modes}" Margin="0,0,-8,-8" IsVisible="{Binding Modes.Count}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="heading" Text="Power limits" />
+                <TextBlock Classes="muted" Text="{Binding LimitsReason}" IsVisible="{Binding LimitsReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="muted" Text="{Binding LimitsHint}" IsVisible="{Binding LimitsHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel IsVisible="{Binding HasLimits}">
+                  <ItemsControl ItemsSource="{Binding Limits}" IsEnabled="{Binding LimitsEnabled}" Margin="0,4,0,0" />
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Classes="primary" Content="Apply limits" Command="{Binding ApplyLimits}" />
+                    <Button Content="Discard" Command="{Binding DiscardLimits}" />
+                    <Button Content="Fill in the defaults" Command="{Binding UseDefaultLimits}" />
+                  </WrapPanel>
+                  <TextBlock Classes="muted" Margin="0,12,0,0" Text="The firmware drops these limits when the mode changes. The kernel does not document their unit." />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="heading" Text="Start over" />
+                  <TextBlock Classes="muted" Text="Sets the firmware's default limits, then the Balanced mode. GPU tuning goes back to normal too. Charging and the CPU voltage stay as they are." />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Reset power" Command="{Binding Reset}" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="GPU">
+        <ScrollViewer Classes="page">
+          <StackPanel Classes="page">
+            <TextBlock Classes="title" Text="GPU" />
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="heading" Text="{Binding GpuName}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted" Text="{Binding GpuState}" IsVisible="{Binding GpuState, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="muted" Text="{Binding GpuReadAt, StringFormat='{}{0}. The GPU is only read when you ask, so that it can sleep.'}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Read again" Command="{Binding ReadGpu}" VerticalAlignment="Top" />
+                </Grid>
+                <TextBlock Classes="text" Text="{Binding GpuReason}" IsVisible="{Binding GpuReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel IsVisible="{Binding HasGpuSettings}" Margin="0,8,0,0">
+                  <ItemsControl ItemsSource="{Binding GpuSettings}" IsEnabled="{Binding CanChange}" />
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Classes="primary" Content="Try for 30 seconds" Command="{Binding ApplyGpu}" />
+                    <Button Content="Discard" Command="{Binding DiscardGpu}" />
+                    <Button Content="Remove maximum clock" Command="{Binding RemoveMaxClock}" IsVisible="{Binding HasMaxClock}" />
+                    <Button Content="Reset GPU tuning" Command="{Binding ResetGpu}" />
+                  </WrapPanel>
+                  <TextBlock Classes="muted" Margin="0,12,0,0" Text="New values are undone after 30 seconds unless you keep them. Kept values are lost at a restart, and possibly when the GPU sleeps. To undervolt, raise the core offset and set a maximum clock, which the driver cannot report back. The memory offset counts double: 1000 raises the memory clock by about 500 MHz." />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="CPU voltage">
+        <ScrollViewer Classes="page">
+          <StackPanel Classes="page">
+            <TextBlock Classes="title" Text="CPU voltage" />
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="heading" Text="Current offset" />
+                    <TextBlock Classes="muted" Text="{Binding VoltageState}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Read" Command="{Binding ReadVoltage}" VerticalAlignment="Top" AutomationProperties.Name="Read the current CPU voltage offset" />
+                </Grid>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Classes="heading" Text="New offset" />
+                  <Border Classes="pill" IsVisible="{Binding VoltageNotApplied}"><TextBlock Text="Not applied" /></Border>
+                </StackPanel>
+                <TextBlock Classes="muted" Text="A negative number of millivolts lowers the voltage. Save your work first and go down in small steps: too low a voltage freezes the laptop, and a restart brings the normal voltage back." />
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                  <NumericUpDown Width="160" CornerRadius="8" Minimum="{Binding Voltage.Minimum}" Maximum="{Binding Voltage.Maximum}" Increment="5" Value="{Binding Voltage.Wanted}"
+                                 FormatString="0" ParsingNumberStyle="AllowLeadingSign" PlaceholderText="mV" IsEnabled="{Binding CanChange}" AutomationProperties.Name="New CPU voltage offset in millivolts" />
+                  <Button Classes="primary" Content="Try for 30 seconds" Command="{Binding ApplyVoltage}" />
+                  <Button Content="Reset CPU voltage" Command="{Binding ResetVoltage}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Fans">
+        <ScrollViewer Classes="page">
+          <StackPanel Classes="page">
+            <TextBlock Classes="title" Text="Fans" />
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="text" Text="{Binding FansReason}" IsVisible="{Binding FansReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ItemsControl ItemsSource="{Binding Fans}" IsVisible="{Binding Fans.Count}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="app:FanLine">
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                        <TextBlock Classes="text" Text="{Binding Name}" />
+                        <TextBlock Grid.Column="1" Classes="text" FontWeight="SemiBold" Text="{Binding Speed}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="muted" Text="The firmware controls the fans; Blackbook only shows their speed." />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Setup">
+        <ScrollViewer Classes="page">
+          <StackPanel Classes="page">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="title" Text="Setup" />
+                <TextBlock Classes="muted" Text="{Binding ChecksSummary}" />
+              </StackPanel>
+              <Button Grid.Column="1" Content="Check again" Command="{Binding RunDoctor}" VerticalAlignment="Top" />
+            </Grid>
+            <Border Classes="card" Padding="20,8" IsVisible="{Binding Checks.Count}">
+              <ItemsControl ItemsSource="{Binding Checks}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="core:Check">
+                    <Grid ColumnDefinitions="100,*" Margin="0,12">
+                      <TextBlock Classes="text state" Text="{Binding StateText}" FontWeight="SemiBold"
+                                 Classes.ok="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:CheckState.Ok}}"
+                                 Classes.missing="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:CheckState.Missing}}" />
+                      <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Classes="text" Text="{Binding Name}" FontWeight="SemiBold" />
+                        <SelectableTextBlock Classes="advice" Text="{Binding Advice}" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+                <ItemsControl.Styles>
+                  <Style Selector="TextBlock.state"><Setter Property="Foreground" Value="{DynamicResource Muted}" /></Style>
+                  <Style Selector="TextBlock.state.ok"><Setter Property="Foreground" Value="{DynamicResource Good}" /></Style>
+                  <Style Selector="TextBlock.state.missing"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+                  <Style Selector="SelectableTextBlock.advice">
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="LineHeight" Value="19" />
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+                  </Style>
+                </ItemsControl.Styles>
+              </ItemsControl>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+
+    <!-- Outside the pages, so that it stays visible while a trial or another command runs. -->
+    <Border Grid.Row="1" IsVisible="{Binding HasActivity}" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="24,14">
+      <StackPanel Spacing="10">
+        <Border IsVisible="{Binding IsAsking}" Background="{DynamicResource WarnSoft}" CornerRadius="10" Padding="18,14">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <StackPanel Spacing="2" Margin="0,0,12,0">
+              <TextBlock Classes="heading" Text="Keep the new settings?" AutomationProperties.LiveSetting="Assertive" />
+              <TextBlock Classes="text" Text="{Binding Countdown, StringFormat='They are active now and will be undone in {0}.'}" />
+            </StackPanel>
+            <Button Grid.Column="1" x:Name="UndoButton" Content="Undo" Command="{Binding Undo}" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Classes="primary" Content="Keep" Command="{Binding Keep}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+        <Grid ColumnDefinitions="*,Auto">
+          <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
+            <TextBlock Classes="text" Text="{Binding ActivityTitle}" FontWeight="SemiBold" />
+            <TextBlock Classes="text activity" Classes.failed="{Binding ActivityFailed}" Text="{Binding ActivityState}" AutomationProperties.LiveSetting="Polite" />
+          </WrapPanel>
+          <Button Grid.Column="1" Content="Hide" Command="{Binding HideActivity}" IsVisible="{Binding !IsBusy}" AutomationProperties.Name="Hide the result of the last command" />
+        </Grid>
+        <ScrollViewer MaxHeight="96" IsVisible="{Binding ActivityOutput.Length}">
+          <SelectableTextBlock Text="{Binding ActivityOutput}" FontFamily="monospace" FontSize="12.5" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" />
+        </ScrollViewer>
+      </StackPanel>
+      <Border.Styles>
+        <Style Selector="TextBlock.activity"><Setter Property="Foreground" Value="{DynamicResource Muted}" /></Style>
+        <Style Selector="TextBlock.activity.failed"><Setter Property="Foreground" Value="{DynamicResource Bad}" /></Style>
+      </Border.Styles>
+    </Border>
+  </Grid>
+</Window>

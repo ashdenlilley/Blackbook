@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using LenovoLegionToolkit.Tuning;
 
 namespace LenovoLegionToolkit.Linux;
 
@@ -18,6 +20,10 @@ public static class Program
           blackbook conservation on|off       Stop charging early to protect the battery
           blackbook charge-type <name>        Set the charge type, such as Standard or Long_Life
           blackbook reset                     Firmware default limits, then the balanced mode
+          blackbook measure --label <text> [--minutes <n>] [--file <path>]
+                                              Measure the battery drain and save the result
+          blackbook compare <label>... [--file <path>]...
+                                              Show all runs with these labels side by side
 
         Options:
           --dry-run   Check a change and show it without writing anything
@@ -25,17 +31,25 @@ public static class Program
           --help      Show this help
 
         "status" lists the names and values that this laptop accepts. Changes need root.
+        "measure" takes 15 minutes by default and only works on battery. Results go to
+        blackbook-measurements.jsonl in your home directory unless --file says otherwise.
         Exit codes: 0 done, 1 refused or failed, 2 wrong usage.
         """;
 
     public static int Main(string[] args)
     {
-        // Ctrl+C between two writes would skip the restore; every command ends by itself within seconds.
-        Console.CancelKeyPress += (_, e) => e.Cancel = true;
-        return Run(args, new Sysfs(), Console.Out, Console.Error);
+        // Ctrl+C between two writes would skip the restore; every command that writes ends by itself within seconds.
+        // Only "measure" listens to the token.
+        var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            stop.Cancel();
+        };
+        return Run(args, new Sysfs(), Console.Out, Console.Error, stop: stop.Token);
     }
 
-    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error)
+    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TimeProvider? time = null, CancellationToken stop = default)
     {
         try
         {
@@ -70,9 +84,61 @@ public static class Program
                     return 0;
                 case ["reset"]:
                     return Reset(sysfs, dryRun, output, error);
+                case ["measure", .. var options] when !dryRun:
+                    return Measure(options);
+                case ["compare", .. var options] when !dryRun:
+                    return Compare(options);
                 default:
-                    error.WriteLine("Wrong usage. See \"blackbook --help\".");
-                    return 2;
+                    return WrongUsage();
+            }
+
+            int WrongUsage()
+            {
+                error.WriteLine("Wrong usage. See \"blackbook --help\".");
+                return 2;
+            }
+
+            int Measure(string[] options)
+            {
+                var minutes = BatteryCommands.DefaultMinutes;
+                string? label = null, file = null;
+                for (var i = 0; i < options.Length; i += 2)
+                {
+                    switch (options[i], options.ElementAtOrDefault(i + 1))
+                    {
+                        case ("--minutes", var value) when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out minutes) && minutes > 0:
+                            break;
+                        case ("--label", { Length: > 0 } value):
+                            label = value;
+                            break;
+                        case ("--file", { Length: > 0 } value):
+                            file = value;
+                            break;
+                        default:
+                            return WrongUsage();
+                    }
+                }
+
+                return label is null
+                    ? WrongUsage()
+                    : BatteryCommands.MeasureAsync(new Power(sysfs).ReadDrain, label, minutes, file, output, error, time, stop).GetAwaiter().GetResult();
+            }
+
+            int Compare(string[] options)
+            {
+                var labels = new List<string>();
+                var files = new List<string>();
+                for (var i = 0; i < options.Length; i++)
+                {
+                    if (options[i] != "--file")
+                        labels.Add(options[i]);
+                    else if (++i < options.Length)
+                        files.Add(options[i]);
+                    else
+                        return WrongUsage();
+                }
+
+                return labels.Count == 0 || labels.Any(l => l.StartsWith("--")) ? WrongUsage() : BatteryCommands.Compare(labels, files, output, error);
             }
 
             void Apply(IReadOnlyList<Change> changes)

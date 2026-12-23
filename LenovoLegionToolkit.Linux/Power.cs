@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LenovoLegionToolkit.Tuning;
 
 namespace LenovoLegionToolkit.Linux;
 
@@ -13,6 +14,7 @@ public sealed class Power
 
     private readonly Sysfs _sysfs;
     private readonly string? _battery;
+    private readonly string[] _adapters;
     private readonly string? _conservationPath;
 
     public Power(Sysfs sysfs)
@@ -22,10 +24,7 @@ public sealed class Power
         var supplies = sysfs.Directories("sys/class/power_supply");
         // Scope "Device" marks batteries of mice and other peripherals.
         _battery = supplies.FirstOrDefault(s => sysfs.Read($"{s}/type") == "Battery" && sysfs.Read($"{s}/scope") != "Device");
-        AcOnline = supplies.Where(s => sysfs.Read($"{s}/type") == "Mains")
-            .Select(s => sysfs.ReadNumber($"{s}/online"))
-            .Where(online => online is not null)
-            .Aggregate((bool?)null, (any, online) => any == true || online != 0);
+        _adapters = supplies.Where(s => sysfs.Read($"{s}/type") == "Mains").ToArray();
 
         _conservationPath = sysfs.Directories("sys/bus/platform/devices")
             .Where(d => d.Contains("/VPC2004:"))
@@ -36,7 +35,11 @@ public sealed class Power
             ?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim('[', ']')).ToArray() ?? [];
     }
 
-    public bool? AcOnline { get; }
+    public bool? AcOnline => _adapters
+        .Select(s => _sysfs.ReadNumber($"{s}/online"))
+        .Where(online => online is not null)
+        .Aggregate((bool?)null, (any, online) => any == true || online != 0);
+
     public string? BatteryName => _battery?.Split('/')[^1];
     public long? Percent => ReadBattery("capacity");
     public string? BatteryStatus => _battery is null ? null : _sysfs.Read($"{_battery}/status");
@@ -46,6 +49,19 @@ public sealed class Power
         ReadBattery("power_now") is { } microwatts ? microwatts / 1e6
         : ReadBattery("current_now") is { } microamps && ReadBattery("voltage_now") is { } microvolts ? microamps / 1e6 * (microvolts / 1e6)
         : null;
+
+    /// <summary>The battery status also covers USB-C power, which is not a "Mains" supply.</summary>
+    public BatteryReading ReadDrain() => new(
+        BatteryStatus switch
+        {
+            "Charging" or "Full" or "Not charging" => true,
+            "Discharging" => AcOnline ?? false,
+            _ => AcOnline
+        },
+        // Some drivers report a negative rate while discharging.
+        Watts is { } watts ? Math.Abs(watts) : null,
+        WattHours("now"),
+        WattHours("full") is > 0 and var full ? full : null);
 
     public IReadOnlyList<string> ChargeTypes { get; }
 
@@ -91,6 +107,12 @@ public sealed class Power
 
         return new("conservation mode", _conservationPath, previous ? "1" : "0", on ? "1" : "0", () => ConservationFile);
     }
+
+    /// <summary>Microwatt-hours, or microamp-hours at the design voltage, which Windows uses for such batteries as well.</summary>
+    private double? WattHours(string which) =>
+        ReadBattery($"energy_{which}") is { } microwattHours ? microwattHours / 1e6
+        : ReadBattery($"charge_{which}") is { } microampHours && ReadBattery("voltage_min_design") is { } microvolts ? microampHours / 1e6 * (microvolts / 1e6)
+        : null;
 
     private long? ReadBattery(string file) => _battery is null ? null : _sysfs.ReadNumber($"{_battery}/{file}");
 }

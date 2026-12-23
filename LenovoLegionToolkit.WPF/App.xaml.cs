@@ -104,7 +104,7 @@ public partial class App
 
             await InitializeSettingsAndCompatibilityAsync();
             await InitializeHardwareAndFeaturesAsync();
-            IoCContainer.Resolve<ExtensionManager>().Load();
+            // Blackbook: plugins are not loaded. This process is elevated and the plugin folder is writable without elevation.
             var deferredInitTask = StartBackgroundServicesAsync();
             await InitializeUIAsync();
             await deferredInitTask;

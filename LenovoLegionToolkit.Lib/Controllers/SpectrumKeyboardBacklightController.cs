@@ -38,7 +38,6 @@ public class SpectrumKeyboardBacklightController
     private readonly JsonSerializerSettings _jsonSerializerSettings = new()
     {
         Formatting = Formatting.Indented,
-        TypeNameHandling = TypeNameHandling.Auto,
         ObjectCreationHandling = ObjectCreationHandling.Replace,
         Converters = [new StringEnumConverter()]
     };

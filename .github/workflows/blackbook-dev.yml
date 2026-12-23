@@ -1,0 +1,99 @@
+name: Blackbook Dev Build
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ blackbook ]
+  pull_request:
+    branches: [ blackbook ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blackbook-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+
+    runs-on: windows-2022
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+    - name: Check rebrand
+      run: bash ./check_rebrand.sh
+      shell: bash
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 9.0.x
+        cache: true
+        cache-dependency-path: '**/*.csproj'
+    - name: Resolve version
+      id: version
+      run: |
+        $props = [xml](Get-Content "Directory.Build.props")
+        $base = [Version]$props.SelectSingleNode("/Project/PropertyGroup/Version").InnerText
+        $version = "$($base.Major).$($base.Minor).$($base.Build).${{ github.run_number }}"
+        Write-Host "Version: $version"
+        "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding ascii -Append
+      shell: powershell
+    # The app requests uiAccess, so it must be signed by a certificate the installer can trust.
+    # The committed .cer belongs to upstream and has no private key here; replace it for this build.
+    - name: Generate throwaway signing certificate
+      run: |
+        $bytes = New-Object byte[] 32
+        [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+        $password = [BitConverter]::ToString($bytes) -replace '-', ''
+        Write-Host "::add-mask::$password"
+        "LLT_CERT_PASSWORD=$password" | Out-File -FilePath $env:GITHUB_ENV -Encoding ascii -Append
+
+        Remove-Item "LenovoLegionToolkit.cer"
+        .\generate_certificate.ps1 -Password $password
+        foreach ($file in "LenovoLegionToolkit.pfx", "LenovoLegionToolkit.cer") {
+          if (-not (Test-Path $file)) { throw "Certificate generation did not produce $file" }
+        }
+      shell: powershell
+    # "call" plus an explicit check: a bare "exit /b" in the script does not reliably set cmd's own exit code.
+    - name: Build
+      run: |
+        call make_action.bat ${{ steps.version.outputs.version }}
+        if not "%ERRORLEVEL%"=="0" exit /b 1
+      shell: cmd
+    # The runner does not trust the certificate, so the signature status is never Valid; compare signers instead.
+    - name: Verify signatures
+      run: |
+        $cer = New-Object Security.Cryptography.X509Certificates.X509Certificate2 (Resolve-Path "build\LenovoLegionToolkit.cer").Path
+        Write-Host "Shipped certificate: $($cer.Thumbprint)"
+
+        $files = @(
+          "build_installer\LenovoLegionToolkitSetup.exe",
+          "build\Lenovo Legion Toolkit.exe",
+          "build\LenovoLegionToolkit.LampArray.msix"
+        )
+        foreach ($file in $files) {
+          if (-not (Test-Path $file)) { throw "File not found: $file" }
+
+          $signature = Get-AuthenticodeSignature -FilePath $file
+          $signer = $signature.SignerCertificate
+          Write-Host "$file - $($signature.Status), signer $($signer.Thumbprint)"
+          if ("$($signature.Status)" -in "NotSigned", "HashMismatch") { throw "Bad signature on ${file}: $($signature.Status)" }
+          if (-not $signer -or $signer.Thumbprint -ne $cer.Thumbprint) { throw "$file is not signed by the shipped certificate" }
+        }
+      shell: powershell
+    - name: Delete signing key
+      if: always()
+      run: if (Test-Path "LenovoLegionToolkit.pfx") { Remove-Item "LenovoLegionToolkit.pfx" -Force }
+      shell: powershell
+    - name: Upload installer
+      uses: actions/upload-artifact@v4
+      with:
+        name: Blackbook-${{ steps.version.outputs.version }}
+        path: build_installer\LenovoLegionToolkitSetup.exe
+        if-no-files-found: error
+        retention-days: 7

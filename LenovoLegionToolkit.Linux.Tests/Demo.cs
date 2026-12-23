@@ -49,6 +49,13 @@ public static class Demo
         laptop.Put("lib/modules/7.0.0-14-generic/modules.dep", "kernel/arch/x86/kernel/msr.ko.zst:");
         laptop.Put("usr/bin/pkexec", "");
         laptop.Put("proc/812/comm", "power-profiles-");
+        laptop.PutProcess(1, "systemd", 0);
+        laptop.PutProcess(2310, "gnome-shell", 1000, "/dev/dri/card1", "/dev/dri/renderD129");
+        laptop.PutProcess(5127, "python3", 1000, "/dev/nvidiactl", "/dev/nvidia0", "/dev/nvidia0", "/dev/nvidia-uvm");
+        laptop.Put($"{FakeGpu.Device}/drm/card1/dev", "226:1");
+        laptop.Put($"{FakeGpu.Device}/drm/renderD129/dev", "226:129");
+        laptop.Put($"{FakeGpu.Device}/power/control", "auto");
+        laptop.Put("etc/passwd", "root:x:0:0:root:/root:/bin/bash\nstudent:x:1000:1000::/home/student:/bin/bash");
         laptop.Put("gpu", "core=0");
         laptop.Put("proc/cpuinfo", "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 183\nmodel name\t: 13th Gen Intel(R) Core(TM) i9-13900HX");
         return laptop;

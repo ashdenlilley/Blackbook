@@ -24,6 +24,7 @@ public static class Program
           blackbook gpu [core=<MHz>] [memory=<MHz>] [max-clock=<MHz>|off]
                                               Overclock or undervolt the NVIDIA GPU, on trial
           blackbook gpu reset                 GPU offsets back to 0, no max clock
+          blackbook gpu users [--json]        Show which programs have the NVIDIA GPU open; does not wake it
           blackbook cpu-voltage [--json]      Show the CPU voltage offsets and locks; needs root
           blackbook cpu-voltage <mV>|reset    Lower the core and cache voltage, such as -30, or undo it
           blackbook reset                     Firmware default limits, then the balanced mode, then "gpu reset"
@@ -127,6 +128,10 @@ public static class Program
                     return Math.Max(exitCode, Gpu.ResetIfPresent(dryRun, sysfs, openGpu, output, error));
                 case ["gpu", "reset"]:
                     return Gpu.Reset(dryRun, sysfs, openGpu, output, error);
+                case ["gpu", "users"] when !dryRun:
+                    return GpuUsers.Run(json: false, sysfs, output);
+                case ["gpu", "users", "--json"] when !dryRun:
+                    return GpuUsers.Run(json: true, sysfs, output);
                 case ["gpu", .. var settings] when settings.Length > 0 && settings.All(s => s.Contains('=')):
                     return Gpu.Set(settings, dryRun, sysfs, openGpu, input ?? TextReader.Null, output, time, stop);
                 case ["doctor"] when !dryRun:

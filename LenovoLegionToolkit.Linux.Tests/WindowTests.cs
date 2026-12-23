@@ -162,6 +162,16 @@ public class WindowTests
     });
 
     [Fact]
+    public Task ListsTheProgramsOnTheGpuPage() => InWindow(Demo.Laptop, async (_, model, backend) =>
+    {
+        model.SelectedPage = Page.Gpu;
+        await Until(() => model.GpuUserList.Count == 2);
+        Assert.StartsWith("The GPU is awake, and 2 programs have it open.", model.GpuUsersState);
+        Assert.Contains("could not be checked", model.GpuUsersNote);
+        Assert.Empty(backend.Commands);
+    });
+
+    [Fact]
     public Task StopsReadingWhileMinimised() => InWindow(() => FakeLaptop.Full(), async (window, _, backend) =>
     {
         var reads = backend.Reads;

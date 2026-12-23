@@ -22,5 +22,8 @@ public class Backend
     /// <summary>In a process of its own, because one that has opened the GPU keeps it awake until it ends.</summary>
     public virtual CommandRun ReadFullStatus() => CommandRun.Start(Elevated.Read(["status", "--json"]), isTrial: false);
 
+    /// <summary>Safe in this process: it opens neither the GPU nor its driver library.</summary>
+    public virtual GpuUsers ReadGpuUsers() => GpuUsers.Read(_sysfs);
+
     public virtual CommandRun Change(IReadOnlyList<string> args, bool isTrial) => CommandRun.Start(Elevated.Change(args), isTrial);
 }

@@ -32,7 +32,7 @@ Open *Blackbook* from the applications menu, or run `/opt/blackbook/blackbook-ap
 - It runs as you, never as root. Each change runs the installed `blackbook` through `pkexec`, which asks for your password and shows the exact command. In your own local session the system may remember the password for a few minutes. Only commands that change settings can run this way.
 - It shows values that were read back from the laptop. A value that you moved but did not apply is marked *Not applied*.
 - GPU and CPU voltage changes are tried for 30 seconds. Unless you choose *Keep*, they are undone, also when the window closes or crashes.
-- The status is read every 3 seconds, but not while minimised. The GPU is read only when you open its page, ask for it or change it, so that it can sleep. Reading the CPU voltage needs your password.
+- The status is read every 3 seconds, but not while minimised. The GPU is read only when you open its page, ask for it or change it, so that it can sleep. The list of programs that use it is read without waking it. Reading the CPU voltage needs your password.
 
 ## Command line
 
@@ -92,6 +92,31 @@ The values are examples of the syntax, not advice. A change is active for 30 sec
 - The driver cannot report the cap. `blackbook` remembers the last one it set until the next boot and shows it as unconfirmed. Undo goes back to that cap, or to no cap if there is none. A cap set by another tool, such as `nvidia-smi -lgc`, is unknown: undo and `reset` do not bring it back.
 - The driver forgets all of this at a restart, and possibly earlier: when no program uses the GPU, it may unload its state unless `nvidia-persistenced` runs.
 - `status` does not wake a sleeping GPU. The `gpu` commands and `reset` do.
+
+## See what keeps the GPU awake
+
+```bash
+sudo blackbook gpu users            # add --json for scripts
+```
+
+It lists the programs that have the NVIDIA GPU open, and says whether the GPU sleeps, without waking it. The GPU page of the window shows the same list. It changes nothing.
+
+- Without `sudo` it cannot look into programs of other users. It then says how many it could not check.
+- `NVIDIA driver (nvidia0)` is used by 3D, CUDA and tools such as `nvidia-smi`; `display (card1)` and `rendering (renderD129)` by the desktop and by apps that draw with this GPU.
+- Having the GPU open is not proof that it is kept awake. The driver can let an idle GPU sleep while programs have it open; this is its default on laptops with this generation of GPU.
+- Programs that have only `nvidiactl`, `nvidia-uvm` or `nvidia-modeset` open are named separately. These files belong to the driver, not to the GPU; in the source of driver 580, opening `nvidiactl` or `nvidia-uvm` does not hold the GPU awake.
+- A display on a port that is wired to the NVIDIA GPU can keep it awake without any program. A connected display is listed as the driver saw it last.
+- It refuses when there is more than one NVIDIA GPU, because telling them apart would wake them.
+
+### GPU never sleeps
+
+When `power/control` is `on`, Linux may never let the GPU sleep. That is the kernel's default for PCI devices until something sets it to `auto`. Blackbook does not change it. First check for your distribution's NVIDIA package: Ubuntu's `nvidia-kernel-common-…` already contains this rule. Otherwise create `/etc/udev/rules.d/80-nvidia-pm.rules` with the rule from [NVIDIA's documentation](https://download.nvidia.com/XFree86/Linux-x86_64/575.64/README/dynamicpowermanagement.html), then restart:
+
+```
+ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x03[0-9]*", TEST=="power/control", ATTR{power/control}="auto"
+```
+
+If the driver option `NVreg_DynamicPowerManagement` is reported as 0, look for it in `/etc/modprobe.d/` and remove it, so that the driver uses its default again. A power tool such as TLP may also set `power/control`.
 
 ## Lower the CPU voltage
 

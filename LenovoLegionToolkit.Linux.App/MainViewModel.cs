@@ -36,6 +36,8 @@ public sealed class MainViewModel : Observable
 
     private Status? _status;
     private GpuReading? _gpu;
+    private GpuUsers? _gpuUsers;
+    private string _gpuUsersState = "Checking…";
     private VoltageReading? _voltage;
     private bool _voltageChanged;
     private CommandRun? _run;
@@ -69,6 +71,7 @@ public sealed class MainViewModel : Observable
         Reset = Change("Reset power", () => ["reset"], () => _status?.PowerMode is not null);
 
         ReadGpu = Local(() => _ = ReadGpuAsync(), () => !IsReadingGpu && ChangesUnavailable is null);
+        ReadGpuUsers = Local(() => _ = ReadGpuUsersAsync());
         ApplyGpu = Change("GPU tuning", () => ["gpu", .. GpuSettings.Where(s => s.IsEdited).Select(s => s.Argument)], () => GpuSettings.Any(s => s.IsEdited), isTrial: true);
         DiscardGpu = Local(() => Each(GpuSettings, s => s.Discard()), () => GpuSettings.Any(s => s.IsEdited));
         RemoveMaxClock = Change("Remove the maximum GPU clock", () => ["gpu", "max-clock=off"], isTrial: true);
@@ -110,8 +113,8 @@ public sealed class MainViewModel : Observable
             if (!Set(ref _selectedPage, value))
                 return;
             Changed(nameof(PageIndex));
-            if (value == Page.Gpu && _gpu is null && ChangesUnavailable is null)
-                _ = ReadGpuAsync();
+            if (value == Page.Gpu)
+                _ = OpenGpuPageAsync();
             if (value == Page.Setup)
                 _ = ReadChecksAsync();
         }
@@ -189,7 +192,12 @@ public sealed class MainViewModel : Observable
         }
     }
 
+    public IReadOnlyList<GpuUser> GpuUserList => _gpuUsers?.Users ?? [];
+    public string GpuUsersState { get => _gpuUsersState; private set => Set(ref _gpuUsersState, value); }
+    public string? GpuUsersNote => _gpuUsers?.Incomplete;
+
     public Command ReadGpu { get; }
+    public Command ReadGpuUsers { get; }
     public Command ApplyGpu { get; }
     public Command DiscardGpu { get; }
     public Command RemoveMaxClock { get; }
@@ -276,6 +284,30 @@ public sealed class MainViewModel : Observable
         {
             _reading.Release();
         }
+    }
+
+    private async Task OpenGpuPageAsync()
+    {
+        // First, because reading the clocks wakes the GPU and would show up in the list.
+        await ReadGpuUsersAsync();
+        if (_gpu is null && ChangesUnavailable is null)
+            await ReadGpuAsync();
+    }
+
+    public async Task ReadGpuUsersAsync()
+    {
+        try
+        {
+            _gpuUsers = await Task.Run(_backend.ReadGpuUsers);
+            GpuUsersState = string.Join(' ', _gpuUsers.Findings.Append(_gpuUsers.Possible).OfType<string>().Prepend(_gpuUsers.Conclusion));
+        }
+        catch (CommandException e)
+        {
+            _gpuUsers = null;
+            GpuUsersState = e.Message;
+        }
+
+        Changed(nameof(GpuUserList), nameof(GpuUsersNote));
     }
 
     public async Task ReadGpuAsync()

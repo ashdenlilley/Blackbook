@@ -11,7 +11,7 @@ namespace LenovoLegionToolkit.Linux;
 /// <summary>Clock offsets and the clock cap of the NVIDIA GPU. A cap plus a positive core offset is an undervolt.</summary>
 public sealed class Gpu : IDisposable
 {
-    private const string None = "no NVIDIA GPU found (it may be switched off)";
+    internal const string None = "no NVIDIA GPU found (it may be switched off)";
     private const string CoreOffset = "core offset";
     private const string Asleep = "asleep; not asked for details because that would wake it";
 
@@ -130,11 +130,13 @@ public sealed class Gpu : IDisposable
         }
     }
 
-    private static string? Find(Sysfs sysfs) => sysfs.Directories("sys/bus/pci/devices")
+    private static string? Find(Sysfs sysfs) => FindAll(sysfs).FirstOrDefault();
+
+    internal static IReadOnlyList<string> FindAll(Sysfs sysfs) => sysfs.Directories("sys/bus/pci/devices")
         // The same card also has an audio device.
         .Where(d => sysfs.Read($"{d}/vendor") == "0x10de" && sysfs.Read($"{d}/class")?.StartsWith("0x03") == true)
-        .Select(Path.GetFileName)
-        .FirstOrDefault();
+        .Select(d => Path.GetFileName(d)!)
+        .ToArray();
 
     private static Gpu Open(Sysfs sysfs, Func<string, INvidiaGpu> open)
     {

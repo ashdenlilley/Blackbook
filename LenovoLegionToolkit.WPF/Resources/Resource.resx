@@ -1631,6 +1631,27 @@ If dGPU does not respond at all, please restart your laptop.</value>
   <data name="ITSModeControl_Title" xml:space="preserve">
     <value>ITS Mode</value>
   </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="KeepTuningWindow_Message" xml:space="preserve">
+    <value>The new settings are active but not saved yet. Keep them only if the laptop runs normally. Without an answer, Blackbook undoes them in {0} s.</value>
+  </data>
+  <data name="KeepTuningWindow_NotApplied_Message" xml:space="preserve">
+    <value>The settings could not be applied to the GPU. Nothing was saved.</value>
+  </data>
+  <data name="KeepTuningWindow_Title" xml:space="preserve">
+    <value>Keep the new settings?</value>
+  </data>
+  <data name="KeepTuningWindow_UndoFailed_Message" xml:space="preserve">
+    <value>The new settings were not saved, but the previous settings could not be restored.</value>
+  </data>
+  <data name="KeepTuningWindow_Undone_Message" xml:space="preserve">
+    <value>The new settings were not saved. The previous settings are active again.</value>
+  </data>
+  <data name="KeepTuningWindow_Undone_Title" xml:space="preserve">
+    <value>New settings undone</value>
+  </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Windows Dynamic lighting is enabled.
 This feature might prevent Blackbook to control the keyboard.
@@ -3820,6 +3841,9 @@ Moving the mouse or pressing the keyboard will wake displays up.</value>
   </data>
   <data name="TurnOffMonitorsControl_TurnOff" xml:space="preserve">
     <value>Turn off</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
   </data>
   <data name="UnexpectedException" xml:space="preserve">
     <value>Unexpected exception occurred:</value>

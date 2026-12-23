@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using LenovoLegionToolkit.Lib.Features.Hybrid;
 using LenovoLegionToolkit.Lib.Listeners;
+using LenovoLegionToolkit.Lib.Resources;
 using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
 using LenovoLegionToolkit.Lib.System;
@@ -94,7 +95,73 @@ public class GPUOverclockController
         _settings.SynchronizeStore();
     }
 
-    public async Task<bool> ApplyStateAsync(bool force = false)
+    /// <summary>Applies new values and saves them only if the user keeps them. Values that are already active are not asked about.</summary>
+    public async Task<TuningTrialResult> TryStateAsync(GPUOverclockInfo info, Action<TuningTrial> ask)
+    {
+        var (enabled, savedInfo) = GetState();
+        var activeInfo = enabled && !_tuningGuard.IsSkipped(TuningKind.GpuOverclock) ? savedInfo : GPUOverclockInfo.Zero;
+
+        if (info == activeInfo)
+        {
+            SaveState(true, info);
+            return await ApplyStateAsync().ConfigureAwait(false) ? TuningTrialResult.Kept : TuningTrialResult.NotApplied;
+        }
+
+        return await _tuningGuard.RunTrialAsync(TuningKind.GpuOverclock, ApplyTrialAsync, ask, KeepTrialAsync, UndoTrialAsync).ConfigureAwait(false);
+
+        async Task<bool> ApplyTrialAsync()
+        {
+            var trial = new Trial(info);
+            var applied = await ApplyAsync(false, trial).ConfigureAwait(false);
+
+            // A refused overclock can still be partly active.
+            if (!applied && trial.IsWritten)
+                await UndoTrialAsync().ConfigureAwait(false);
+
+            return applied;
+        }
+
+        Task KeepTrialAsync()
+        {
+            SaveState(true, info);
+            Changed?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
+    }
+
+    private async Task<bool> UndoTrialAsync()
+    {
+        var isCleared = false;
+
+        try
+        {
+            // Skipped values were not active before the trial, so undoing it must not apply them.
+            var isSkipped = _tuningGuard.IsSkipped(TuningKind.GpuOverclock);
+            if (!isSkipped && await ApplyStateAsync(true).ConfigureAwait(false))
+                return true;
+
+            isCleared = await ApplyAsync(false, new Trial(GPUOverclockInfo.Zero)).ConfigureAwait(false);
+            if (isSkipped && isCleared)
+                return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Instance.Trace($"Failed to undo overclock.", ex);
+        }
+
+        _tuningGuard.Notify(isCleared ? Resource.Tuning_GpuUndoFailed : Resource.Tuning_GpuClearFailed);
+        return false;
+    }
+
+    private sealed class Trial(GPUOverclockInfo info)
+    {
+        public GPUOverclockInfo Info { get; } = info;
+        public bool IsWritten { get; set; }
+    }
+
+    public Task<bool> ApplyStateAsync(bool force = false) => ApplyAsync(force);
+
+    private async Task<bool> ApplyAsync(bool force, Trial? trial = null)
     {
         if (await _vantageDisabler.GetStatusAsync().ConfigureAwait(false) == SoftwareStatus.Enabled)
         {
@@ -128,8 +195,8 @@ public class GPUOverclockController
             return false;
         }
 
-        var enabled = _settings.Store.Enabled;
-        var info = _settings.Store.Info;
+        var enabled = trial is not null || _settings.Store.Enabled;
+        var info = trial?.Info ?? _settings.Store.Info;
 
         if (force)
         {
@@ -165,12 +232,15 @@ public class GPUOverclockController
             }
 
             if (info != GPUOverclockInfo.Zero)
-                _tuningGuard.Arm(TuningKind.GpuOverclock);
+                _tuningGuard.Arm(TuningKind.GpuOverclock, trial is not null);
+
+            if (trial is not null)
+                trial.IsWritten = true;
 
             var applied = SetOverclockInfo(gpu, info);
 
             if (applied && info == GPUOverclockInfo.Zero)
-                _tuningGuard.Clear(TuningKind.GpuOverclock);
+                _tuningGuard.Clear(TuningKind.GpuOverclock, trial is not null);
 
             Log.Instance.Trace($"Applied overclock: {info}, applied: {applied}, current: {GetOverclockInfo(gpu)}.");
 
@@ -187,7 +257,7 @@ public class GPUOverclockController
         }
         catch (Exception ex)
         {
-            if (info == GPUOverclockInfo.Zero)
+            if (info == GPUOverclockInfo.Zero || trial is not null)
             {
                 Log.Instance.Trace($"Failed to apply overclock: {info}, nothing to clear, keeping settings.", ex);
 

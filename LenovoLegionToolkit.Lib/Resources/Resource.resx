@@ -664,6 +664,9 @@
     <value>On</value>
     <comment>Informs the user that Touchpad Lock is or will be turned on.</comment>
   </data>
+  <data name="Tuning_CustomModeUndoFailed" xml:space="preserve">
+    <value>The previous Custom mode settings could not be restored. Blackbook switched to Balanced.</value>
+  </data>
   <data name="Tuning_Failed" xml:space="preserve">
     <value>Custom mode settings failed. Blackbook switched to Balanced.</value>
   </data>
@@ -672,6 +675,12 @@
   </data>
   <data name="Tuning_FanTableFailed" xml:space="preserve">
     <value>The fan curve was not accepted by the firmware.</value>
+  </data>
+  <data name="Tuning_GpuClearFailed" xml:space="preserve">
+    <value>The new GPU overclock could not be undone. Restart the laptop to clear it.</value>
+  </data>
+  <data name="Tuning_GpuUndoFailed" xml:space="preserve">
+    <value>The previous GPU overclock could not be restored. The GPU now runs without an overclock.</value>
   </data>
   <data name="Tuning_SkippedAfterCrash" xml:space="preserve">
     <value>Blackbook stopped soon after tuning last time. Saved tuning was skipped for this start.</value>

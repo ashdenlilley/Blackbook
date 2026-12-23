@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Input;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Controllers;
+using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using LenovoLegionToolkit.WPF.Resources;
 using LenovoLegionToolkit.WPF.Utils;
 
@@ -108,23 +110,19 @@ public partial class OverclockDiscreteGPUSettingsWindow
         }
     }
 
-    private async void ApplyButton_Click(object sender, RoutedEventArgs e)
-    {
-        Save();
-        ShowApplyResult(await ApplyAsync());
-    }
+    private async void ApplyButton_Click(object sender, RoutedEventArgs e) => await ApplyAsync(closeWhenKept: false);
 
-    private async void ApplyAndCloseButton_Click(object sender, RoutedEventArgs e)
-    {
-        Save();
-        ShowApplyResult(await ApplyAsync());
-        Close();
-    }
+    private async void ApplyAndCloseButton_Click(object sender, RoutedEventArgs e) => await ApplyAsync(closeWhenKept: true);
 
-    private static void ShowApplyResult(bool applied)
+    public static void ShowApplyResult(TuningTrialResult result)
     {
-        var message = applied ? Resource.Snackbar_SettingsApplied_Message : Resource.Snackbar_SettingsNotApplied_Message;
-        var type = applied ? SnackbarType.Success : SnackbarType.Warning;
+        var (message, type) = result switch
+        {
+            TuningTrialResult.Kept => (Resource.Snackbar_SettingsApplied_Message, SnackbarType.Success),
+            TuningTrialResult.Undone => (Resource.KeepTuningWindow_Undone_Message, SnackbarType.Info),
+            TuningTrialResult.UndoFailed => (Resource.KeepTuningWindow_UndoFailed_Message, SnackbarType.Error),
+            _ => (Resource.KeepTuningWindow_NotApplied_Message, SnackbarType.Warning)
+        };
 
         SnackbarHelper.Show(Resource.OverclockDiscreteGPUSettingsWindow_Title, message, type);
     }
@@ -139,12 +137,39 @@ public partial class OverclockDiscreteGPUSettingsWindow
     private void Save()
     {
         var (enabled, _) = _gpuOverclockController.GetState();
-        int voltageLock = _voltageLockSlider.Value <= _voltageLockSlider.Minimum ? 0 : (int)_voltageLockSlider.Value;
-        int voltageCap = _voltageCapSlider.Value <= _voltageCapSlider.Minimum ? 0 : (int)_voltageCapSlider.Value;
-        var info = new GPUOverclockInfo((int)_coreSlider.Value, (int)_memorySlider.Value, voltageLock, voltageCap);
-
-        _gpuOverclockController.SaveState(enabled, info);
+        _gpuOverclockController.SaveState(enabled, GetInfo());
     }
 
-    private async Task<bool> ApplyAsync() => await _gpuOverclockController.ApplyStateAsync();
+    private GPUOverclockInfo GetInfo()
+    {
+        int voltageLock = _voltageLockSlider.Value <= _voltageLockSlider.Minimum ? 0 : (int)_voltageLockSlider.Value;
+        int voltageCap = _voltageCapSlider.Value <= _voltageCapSlider.Minimum ? 0 : (int)_voltageCapSlider.Value;
+        return new GPUOverclockInfo((int)_coreSlider.Value, (int)_memorySlider.Value, voltageLock, voltageCap);
+    }
+
+    private async Task ApplyAsync(bool closeWhenKept)
+    {
+        _contentGrid.IsEnabled = false;
+
+        try
+        {
+            var info = GetInfo();
+            var result = await Task.Run(() => _gpuOverclockController.TryStateAsync(info, t => KeepTuningWindow.Show(this, t)));
+            ShowApplyResult(result);
+
+            if (closeWhenKept && result == TuningTrialResult.Kept)
+                Close();
+            else if (result is TuningTrialResult.Undone or TuningTrialResult.UndoFailed)
+                await PopulateAsync(_gpuOverclockController.GetState().Item2);
+        }
+        catch (Exception ex)
+        {
+            Log.Instance.Trace($"Couldn't apply overclock.", ex);
+            SnackbarHelper.Show(Resource.OverclockDiscreteGPUSettingsWindow_Title, ex.Message, SnackbarType.Error);
+        }
+        finally
+        {
+            _contentGrid.IsEnabled = true;
+        }
+    }
 }

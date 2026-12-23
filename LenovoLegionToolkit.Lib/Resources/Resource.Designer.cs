@@ -1654,6 +1654,15 @@ namespace LenovoLegionToolkit.Lib.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The previous Custom mode settings could not be restored. Blackbook switched to Balanced..
+        /// </summary>
+        public static string Tuning_CustomModeUndoFailed {
+            get {
+                return ResourceManager.GetString("Tuning_CustomModeUndoFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Custom mode settings failed. Blackbook switched to Balanced..
         /// </summary>
         public static string Tuning_Failed {
@@ -1677,6 +1686,24 @@ namespace LenovoLegionToolkit.Lib.Resources {
         public static string Tuning_FanTableFailed {
             get {
                 return ResourceManager.GetString("Tuning_FanTableFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The new GPU overclock could not be undone. Restart the laptop to clear it..
+        /// </summary>
+        public static string Tuning_GpuClearFailed {
+            get {
+                return ResourceManager.GetString("Tuning_GpuClearFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The previous GPU overclock could not be restored. The GPU now runs without an overclock..
+        /// </summary>
+        public static string Tuning_GpuUndoFailed {
+            get {
+                return ResourceManager.GetString("Tuning_GpuUndoFailed", resourceCulture);
             }
         }
         

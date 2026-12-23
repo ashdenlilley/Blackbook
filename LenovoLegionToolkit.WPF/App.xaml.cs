@@ -408,6 +408,8 @@ public partial class App
 
     public async Task ShutdownAsync()
     {
+        await SafeExecuteAsync<TuningGuard>(g => g.EndTrialAsync());
+
         await SafeExecuteAsync<AIController>(c => c.StopAsync());
 
         await SafeExecuteAsync<RGBKeyboardBacklightController>(async c =>

@@ -49,6 +49,20 @@ public sealed class TuningCrashGuardTests : IDisposable
     }
 
     [Fact]
+    public void TrialEndsSkipOnlyWhenKept()
+    {
+        using var guard = Start(safeStart: true);
+
+        guard.Arm(TuningKind.CustomMode, isTrial: true);
+        Assert.True(File.Exists(MarkerPath));
+        Assert.True(guard.IsSkipped(TuningKind.CustomMode));
+
+        guard.EndSkip(TuningKind.CustomMode);
+        Assert.False(guard.IsSkipped(TuningKind.CustomMode));
+        Assert.True(guard.IsSkipped(TuningKind.GpuOverclock));
+    }
+
+    [Fact]
     public void HealthyPeriodClearsMarker()
     {
         using var guard = Start();

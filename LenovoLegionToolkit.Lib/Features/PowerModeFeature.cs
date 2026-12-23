@@ -1,6 +1,7 @@
 using LenovoLegionToolkit.Lib.Controllers;
 using LenovoLegionToolkit.Lib.Controllers.GodMode;
 using LenovoLegionToolkit.Lib.Listeners;
+using LenovoLegionToolkit.Lib.Resources;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.System.Management;
 using LenovoLegionToolkit.Lib.Utils;
@@ -115,6 +116,70 @@ public class PowerModeFeature(
 
         var thermalMode = await WMI.LenovoGameZoneData.GetThermalModeAsync().ConfigureAwait(false);
         Log.Instance.Trace($"Thermal Mode after switch: {(ThermalModeState)thermalMode} [expected={state}]");
+    }
+
+    /// <summary>Applies a Custom mode state and saves it only if the user keeps it. Values that are already saved are not asked about.</summary>
+    public async Task<(TuningTrialResult Result, SoftwareStatuses Software)> TryGodModeStateAsync(GodModeState state, Action<TuningTrial> ask)
+    {
+        var mi = await Compatibility.GetMachineInformationAsync().ConfigureAwait(false);
+        var isNonGaming = mi.Properties.GodModePlatform == GodModePlatform.NonGaming;
+        var previousMode = isNonGaming ? PowerModeState.GodMode : await GetStateAsync().ConfigureAwait(false);
+        SoftwareStatuses software = null!;
+
+        if (godModeController.HasSavedValues(state) && !tuningGuard.IsSkipped(TuningKind.CustomMode))
+        {
+            await godModeController.SetStateAsync(state).ConfigureAwait(false);
+            var applied = await ApplyAsync(null).ConfigureAwait(false);
+            return (applied ? TuningTrialResult.Kept : TuningTrialResult.NotApplied, software);
+        }
+
+        var result = await tuningGuard.RunTrialAsync(TuningKind.CustomMode,
+            () => ApplyAsync(state),
+            ask,
+            () => godModeController.KeepTrialStateAsync(state),
+            UndoAsync).ConfigureAwait(false);
+        return (result, software);
+
+        async Task<bool> ApplyAsync(GodModeState? trialState)
+        {
+            if (previousMode != PowerModeState.GodMode)
+                await SetStateAsync(PowerModeState.GodMode, applyGodModePreset: false).ConfigureAwait(false);
+
+            (var applied, software) = await godModeController.ApplyStateWithResultAsync(trialState).ConfigureAwait(false);
+
+            if (!applied && previousMode != PowerModeState.GodMode)
+                await SetStateAsync(previousMode).ConfigureAwait(false);
+
+            return applied;
+        }
+
+        async Task<bool> UndoAsync()
+        {
+            try
+            {
+                // The new values are already gone when Custom mode was left in the meantime.
+                if (!isNonGaming && await GetStateAsync().ConfigureAwait(false) != PowerModeState.GodMode)
+                    return true;
+
+                if (previousMode != PowerModeState.GodMode)
+                {
+                    await SetStateAsync(previousMode).ConfigureAwait(false);
+                    return true;
+                }
+
+                // Skipped values were not active before the trial, so undoing it must not apply them.
+                if (godModeController.HasSavedPreset() && !tuningGuard.IsSkipped(TuningKind.CustomMode)
+                    && (await godModeController.ApplyStateWithResultAsync().ConfigureAwait(false)).Applied)
+                    return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.Trace($"Failed to undo Custom mode settings.", ex);
+            }
+
+            godModeController.FallBackToBalance(Resource.Tuning_CustomModeUndoFailed);
+            return false;
+        }
     }
 
     public async Task SuspendMode(PowerModeState state)

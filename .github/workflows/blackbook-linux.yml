@@ -41,19 +41,42 @@ jobs:
       run: bash ./audit_packages.sh | tee -a "$GITHUB_STEP_SUMMARY"
       shell: bash
     - name: Publish
-      run: >
-        dotnet publish LenovoLegionToolkit.Linux/LenovoLegionToolkit.Linux.csproj -c Release -r linux-x64 --self-contained
-        -o build -p:PublishSingleFile=true -p:DebugType=None
-        -p:Version=${{ steps.version.outputs.version }} -p:FileVersion=${{ steps.version.outputs.version }}
+      run: |
+        shellcheck packaging/linux/*.sh
+        ./packaging/linux/package.sh ${{ steps.version.outputs.version }}
+        ls -l build/*.tar.gz
+    - name: Install
+      run: |
+        mkdir unpacked
+        tar -xzf build/blackbook-linux-*.tar.gz -C unpacked --strip-components=1
+        sudo ./unpacked/install.sh
+        sudo ./unpacked/install.sh >/dev/null  # An update over itself.
+        test "$(stat -c '%U %a' /opt/blackbook /opt/blackbook/blackbook | sort -u)" = "root 755"
+        # polkit silently ignores a policy file that it does not like.
+        for _ in 1 2 3 4 5; do pkaction --verbose --action-id local.blackbook.change && break; sleep 1; done
+        pkaction --action-id local.blackbook.change
     # The runner has none of the Lenovo drivers, so this checks that the binary starts and copes without them.
     - name: Run
       run: |
-        ./build/blackbook --help
-        ./build/blackbook status
-    - name: Upload binary
+        blackbook --help
+        blackbook status
+        code=0
+        blackbook doctor || code=$?
+        test "$code" = 1
+    - name: Open the window
+      run: |
+        code=0
+        timeout 10 xvfb-run -a /opt/blackbook/blackbook-app || code=$?
+        test "$code" = 124  # Still open when the time was up.
+    - name: Uninstall
+      run: |
+        sudo /opt/blackbook/uninstall.sh --yes
+        test -z "$(find /opt /usr/local/bin /usr/local/share/applications /usr/share/polkit-1 -maxdepth 2 -iname '*blackbook*')"
+    - name: Upload package
       uses: actions/upload-artifact@v4
       with:
         name: blackbook-linux-${{ steps.version.outputs.version }}
-        path: build/blackbook
+        path: build/blackbook-linux-*.tar.gz
         if-no-files-found: error
         retention-days: 7
+        compression-level: 0

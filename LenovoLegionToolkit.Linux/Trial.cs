@@ -14,6 +14,7 @@ namespace LenovoLegionToolkit.Linux;
 public static class Trial
 {
     public const string KeepWord = "keep";
+    public const string Undone = "Undone; the previous values are back.";
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <param name="apply">Must leave no new values behind when it throws.</param>
@@ -47,7 +48,7 @@ public static class Trial
             }).GetAwaiter().GetResult();
 
         var kept = result == TuningTrialResult.Kept;
-        Say(kept ? "Kept. A restart clears it." : "Undone; the previous values are back.");
+        Say(kept ? "Kept. A restart clears it." : Undone);
         return kept;
 
         void Undo(PosixSignalContext context)

@@ -1,18 +1,47 @@
 # Blackbook on Linux
 
-`blackbook` is a command line tool for the Legion Pro 7i Gen 8 (16IRX8H). It uses only mainline kernel drivers: no kernel module, daemon or GUI. It has been tested against a simulated `/sys`, not yet on the laptop itself.
+`blackbook` is a command line tool for the Legion Pro 7i Gen 8 (16IRX8H), with a window on top of it. It uses only mainline kernel drivers: no kernel module and no daemon. It has been tested against a simulated `/sys`, not yet on the laptop itself; [legion-handoff.md](legion-handoff.md) lists what to check there.
 
-## Run it
+## Install
 
 Download the `blackbook-linux-…` artifact from the *Blackbook Linux* workflow, unzip it, then:
 
 ```bash
-chmod +x blackbook          # the zip does not keep the executable bit
-./blackbook status          # add --json for scripts
-sudo ./blackbook mode custom
-sudo ./blackbook limits ppt_pl1_spl=<value> ppt_pl2_sppt=<value>
-sudo ./blackbook conservation on
-sudo ./blackbook reset      # firmware default limits, then balanced, then GPU defaults
+tar -xzf blackbook-linux-*.tar.gz
+cd blackbook-linux-*/
+sudo ./install.sh
+```
+
+Run the same steps again to update. It needs 64-bit Linux on x86_64 and installs no packages; it says so when `pkexec`, which the window needs, is missing. These files are added:
+
+- `/opt/blackbook/` with both programs, owned by root;
+- `/usr/local/bin/blackbook`, a link to the command line tool;
+- `/usr/local/share/applications/blackbook.desktop` for the applications menu;
+- `/usr/share/polkit-1/actions/local.blackbook.policy` for the password prompt.
+
+To remove exactly these files, run `sudo blackbook reset` if you want the normal power settings back, then `sudo /opt/blackbook/uninstall.sh`. Your measurements stay.
+
+## Check the setup
+
+`blackbook doctor` shows what the laptop still needs, one line each: `ok`, `missing` or `not needed`, and what to do. It changes nothing. It exits with 0 when power modes, limits and charging can be used, and with 1 otherwise. A missing NVIDIA driver, `msr` module or `pkexec`, or a kernel lockdown, only affects the features that the line names.
+
+## Window
+
+Open *Blackbook* from the applications menu, or run `/opt/blackbook/blackbook-app`. It follows the dark or light setting of the desktop.
+
+- It runs as you, never as root. Each change runs the installed `blackbook` through `pkexec`, which asks for your password and shows the exact command. In your own local session the system may remember the password for a few minutes. Only commands that change settings can run this way.
+- It shows values that were read back from the laptop. A value that you moved but did not apply is marked *Not applied*.
+- GPU and CPU voltage changes are tried for 30 seconds. Unless you choose *Keep*, they are undone, also when the window closes or crashes.
+- The status is read every 3 seconds, but not while minimised. The GPU is read only when you open its page, ask for it or change it, so that it can sleep. Reading the CPU voltage needs your password.
+
+## Command line
+
+```bash
+blackbook status            # add --json for scripts
+sudo blackbook mode custom
+sudo blackbook limits ppt_pl1_spl=<value> ppt_pl2_sppt=<value>
+sudo blackbook conservation on
+sudo blackbook reset        # firmware default limits, then balanced, then GPU defaults
 ```
 
 Add `--dry-run` to see what a command would change. `status` lists the values your firmware accepts, and says so when the kernel does not expose something.
@@ -30,9 +59,9 @@ Add `--dry-run` to see what a command would change. `status` lists the values yo
 ## Overclock or undervolt the GPU
 
 ```bash
-sudo ./blackbook gpu core=150 memory=1000             # overclock
-sudo ./blackbook gpu core=150 max-clock=1800          # undervolt
-sudo ./blackbook gpu reset
+sudo blackbook gpu core=150 memory=1000             # overclock
+sudo blackbook gpu core=150 max-clock=1800          # undervolt
+sudo blackbook gpu reset
 ```
 
 The values are examples of the syntax, not advice. A change is active for 30 seconds. Type `keep` to keep it; any other answer, closing the terminal or no answer undoes it, and the exit code is then 1. Nothing is saved or applied at startup.
@@ -52,14 +81,14 @@ This lowers heat and power use, if the BIOS allows it. It works only on the i9-1
 
 ```bash
 sudo modprobe msr                 # once after each start
-sudo ./blackbook cpu-voltage      # offsets and locks; add --json for scripts
-sudo ./blackbook cpu-voltage -30  # core and cache together
-sudo ./blackbook cpu-voltage reset
+sudo blackbook cpu-voltage      # offsets and locks; add --json for scripts
+sudo blackbook cpu-voltage -30  # core and cache together
+sudo blackbook cpu-voltage reset
 ```
 
 - A new offset is undone after 30 seconds unless you type `keep`. `reset` sets both offsets to 0 at once.
 - The lowest offset is -100 mV, and each step can go at most 30 mV lower. Test each step before the next one.
-- Nothing is saved or applied at startup, and a restart clears it. Sleep may clear it too: other tools set it again after each suspend or hibernation. Check with `sudo ./blackbook cpu-voltage` after waking up.
+- Nothing is saved or applied at startup, and a restart clears it. Sleep may clear it too: other tools set it again after each suspend or hibernation. Check with `sudo blackbook cpu-voltage` after waking up.
 - It names the overclocking lock, undervolt protection, kernel lockdown (usually from Secure Boot), `msr.allow_writes=off` and a missing `msr` module. `unknown` does not mean unlocked. If an offset does not read back, the previous one is restored.
 - Intel does not document these CPU registers completely. The kernel logs a warning and marks itself as tainted when a program writes to them, which is expected; showing the offsets does this too, also with `--dry-run`.
 - Core and cache share one supply that follows the higher request, so both get the same offset. The offset applies to the whole CPU. The separate cache of the efficiency cores is left alone, which may limit the effect.
@@ -70,8 +99,8 @@ sudo ./blackbook cpu-voltage reset
 The same two commands exist on both systems: `blackbook` on Linux, `llt` in the installation folder on Windows. They need no root, and on Windows the app does not have to run.
 
 ```bash
-./blackbook measure --label "linux balanced" --minutes 15
-./blackbook compare "linux balanced" "windows balanced" --file linux.jsonl --file windows.jsonl
+blackbook measure --label "linux balanced" --minutes 15
+blackbook compare "linux balanced" "windows balanced" --file linux.jsonl --file windows.jsonl
 ```
 
 Each run adds one line to `blackbook-measurements.jsonl` in your home directory, or to `--file`. The format is the same on both systems, so copy the files to one of them to compare. `compare` shows every run that has one of the labels.

@@ -118,5 +118,13 @@ This product includes the following third-party components:
     - Source: https://github.com/dotnet/roslyn
     - License: MIT
 
+28. Avalonia (Linux window)
+    - Source: https://github.com/AvaloniaUI/Avalonia
+    - License: MIT
+
+29. SkiaSharp and HarfBuzzSharp (Linux window)
+    - Source: https://github.com/mono/SkiaSharp
+    - License: MIT
+
 ---------------------------------
 © 2026 LenovoLegionToolkit-Team

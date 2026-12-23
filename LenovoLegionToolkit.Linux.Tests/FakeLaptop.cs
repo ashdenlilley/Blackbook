@@ -16,6 +16,8 @@ public sealed class FakeLaptop : Sysfs, IDisposable
 
     private readonly string _root;
 
+    public string Root => _root;
+
     /// <summary>Successful writes, as "file=value".</summary>
     public List<string> Writes { get; } = [];
 
@@ -31,7 +33,8 @@ public sealed class FakeLaptop : Sysfs, IDisposable
     /// <summary>What opening the driver library returns; null means that the library is missing.</summary>
     public FakeGpu? Gpu { get; set; } = new();
 
-    private FakeLaptop(string root) : base(root) => _root = root;
+    /// <summary>Opens a tree that another process made.</summary>
+    public FakeLaptop(string root) : base(root) => _root = root;
 
     public static FakeLaptop Full(string mode = "custom")
     {

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Blackbook
+Comment=Power modes, power limits, charging and tuning of a Legion laptop
+Exec=/opt/blackbook/blackbook-app
+Icon=/opt/blackbook/blackbook.png
+Terminal=false
+Categories=System;Settings;HardwareSettings;
+Keywords=Lenovo;Legion;power;battery;fan;GPU;
+StartupWMClass=blackbook-app

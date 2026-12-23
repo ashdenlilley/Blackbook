@@ -39,6 +39,7 @@ Open *Blackbook* from the applications menu, or run `/opt/blackbook/blackbook-ap
 ```bash
 blackbook status            # add --json for scripts
 sudo blackbook mode custom
+blackbook run -- make -j32  # performance mode while the command runs
 sudo blackbook limits ppt_pl1_spl=<value> ppt_pl2_sppt=<value>
 sudo blackbook conservation on
 sudo blackbook reset        # firmware default limits, then balanced, then GPU defaults
@@ -51,6 +52,25 @@ Add `--dry-run` to see what a command would change. `status` lists the values yo
 - Limits are printed as the driver reports them; the kernel does not document their unit.
 - `reset` does not change charging or the CPU voltage; that has `cpu-voltage reset`.
 - power-profiles-daemon or TuneD may change the power mode as well.
+
+## A power mode for one command
+
+```bash
+blackbook run -- cargo build --release
+blackbook run --mode max-power -- make -j32
+```
+
+This sets the `performance` mode, or the one you name, runs the command and sets the previous mode again. `max-power` is only used when you name it.
+
+- Start it without `sudo`; it refuses to run as root. The command runs as you, in the same terminal and folder, and its exit code is passed on. Only the installed `/opt/blackbook/blackbook` runs as root, through `sudo`, or through `pkexec` when there is no terminal. It is refused when anyone but root could replace it.
+- The password is needed once, at the start. A small root helper then waits and restores the mode when the command ends or fails, when `blackbook` is killed, or when the terminal closes. If `blackbook` itself is killed with `kill -9`, the command may go on in the restored mode.
+- If the mode cannot be set, the command does not run. If it is already set, the command just runs and nothing is restored.
+- If something else changed the mode meanwhile, such as Fn+Q, it is left alone.
+- It refuses to leave the `custom` mode, because the firmware would drop your limits. Choose another mode first, or add `--mode custom`.
+- When two of these overlap, the first one to start restores the mode when it ends, also while the other still runs.
+- After a power loss, a crash of the system or a killed helper, nothing restores the mode. Check `blackbook status`.
+- `--dry-run` before the `--` shows what would happen. Everything after the `--` belongs to the command.
+- The exit code is 1 when Blackbook refuses, 127 when the command is not found and 126 when it cannot be started.
 
 ## Fans
 

@@ -1654,6 +1654,60 @@ namespace LenovoLegionToolkit.Lib.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Custom mode settings failed. Blackbook switched to Balanced..
+        /// </summary>
+        public static string Tuning_Failed {
+            get {
+                return ResourceManager.GetString("Tuning_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom mode settings failed and Blackbook could not switch to Balanced..
+        /// </summary>
+        public static string Tuning_FallbackFailed {
+            get {
+                return ResourceManager.GetString("Tuning_FallbackFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The fan curve was not accepted by the firmware..
+        /// </summary>
+        public static string Tuning_FanTableFailed {
+            get {
+                return ResourceManager.GetString("Tuning_FanTableFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Blackbook stopped soon after tuning last time. Saved tuning was skipped for this start..
+        /// </summary>
+        public static string Tuning_SkippedAfterCrash {
+            get {
+                return ResourceManager.GetString("Tuning_SkippedAfterCrash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Safe start: saved tuning was skipped..
+        /// </summary>
+        public static string Tuning_SkippedSafeStart {
+            get {
+                return ResourceManager.GetString("Tuning_SkippedSafeStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is set to {1}, but the allowed values are {2}. No settings were applied..
+        /// </summary>
+        public static string Tuning_ValueRefused {
+            get {
+                return ResourceManager.GetString("Tuning_ValueRefused", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Beta.
         /// </summary>
         public static string UpdateChannel_Beta {

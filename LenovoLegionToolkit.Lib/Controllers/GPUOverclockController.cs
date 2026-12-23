@@ -8,6 +8,7 @@ using LenovoLegionToolkit.Lib.SoftwareDisabler;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.System.Management;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using NvAPIWrapper.GPU;
 using NvAPIWrapper.Native;
 using NvAPIWrapper.Native.Exceptions;
@@ -25,6 +26,7 @@ public class GPUOverclockController
     private readonly LegionSpaceDisabler _legionSpaceDisabler;
     private readonly LegionZoneDisabler _legionZoneDisabler;
     private readonly NativeWindowsMessageListener _nativeWindowsMessageListener;
+    private readonly TuningGuard _tuningGuard;
 
     public event EventHandler? Changed;
 
@@ -32,13 +34,15 @@ public class GPUOverclockController
         VantageDisabler vantageDisabler,
         LegionSpaceDisabler legionSpaceDisabler,
         LegionZoneDisabler legionZoneDisabler,
-        NativeWindowsMessageListener nativeWindowsMessageListener)
+        NativeWindowsMessageListener nativeWindowsMessageListener,
+        TuningGuard tuningGuard)
     {
         _settings = settings;
         _vantageDisabler = vantageDisabler;
         _legionSpaceDisabler = legionSpaceDisabler;
         _legionZoneDisabler = legionZoneDisabler;
         _nativeWindowsMessageListener = nativeWindowsMessageListener;
+        _tuningGuard = tuningGuard;
         _nativeWindowsMessageListener.Changed += NativeWindowsMessageListenerOnChanged;
     }
 
@@ -160,7 +164,13 @@ public class GPUOverclockController
                 return false;
             }
 
+            if (info != GPUOverclockInfo.Zero)
+                _tuningGuard.Arm(TuningKind.GpuOverclock);
+
             var applied = SetOverclockInfo(gpu, info);
+
+            if (applied && info == GPUOverclockInfo.Zero)
+                _tuningGuard.Clear(TuningKind.GpuOverclock);
 
             Log.Instance.Trace($"Applied overclock: {info}, applied: {applied}, current: {GetOverclockInfo(gpu)}.");
 
@@ -201,7 +211,7 @@ public class GPUOverclockController
     public async Task<bool> EnsureOverclockIsAppliedAsync()
     {
         var (enabled, _) = GetState();
-        if (!enabled)
+        if (!enabled || _tuningGuard.IsSkipped(TuningKind.GpuOverclock))
             return false;
 
         await ApplyStateAsync().ConfigureAwait(false);
@@ -211,6 +221,9 @@ public class GPUOverclockController
     private async void NativeWindowsMessageListenerOnChanged(object? sender, NativeWindowsMessageListener.ChangedEventArgs e)
     {
         if (e.Message is not NativeWindowsMessage.DisplayDeviceChanged and not NativeWindowsMessage.MonitorOn)
+            return;
+
+        if (_tuningGuard.IsSkipped(TuningKind.GpuOverclock))
             return;
 
         if (await IsSupportedAsync().ConfigureAwait(false))

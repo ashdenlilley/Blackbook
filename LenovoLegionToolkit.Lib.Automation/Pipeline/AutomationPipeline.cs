@@ -8,6 +8,7 @@ using LenovoLegionToolkit.Lib.Automation.Resources;
 using LenovoLegionToolkit.Lib.Automation.Steps;
 using LenovoLegionToolkit.Lib.Extensions;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using Newtonsoft.Json;
 
 namespace LenovoLegionToolkit.Lib.Automation.Pipeline;
@@ -48,7 +49,7 @@ public class AutomationPipeline
 
     public AutomationPipeline(IAutomationPipelineTrigger trigger) => Trigger = trigger;
 
-    internal async Task RunAsync(List<AutomationPipeline> otherPipelines, CancellationToken token = default)
+    internal async Task RunAsync(List<AutomationPipeline> otherPipelines, CancellationToken token = default, bool automatic = false)
     {
         if (token.IsCancellationRequested)
         {
@@ -76,6 +77,12 @@ public class AutomationPipeline
                 continue;
             }
 
+            if (automatic && GetTuningKind(step) is { } tuningKind && IoCContainer.Resolve<TuningGuard>().IsSkipped(tuningKind))
+            {
+                Log.Instance.Trace($"Skipping tuning step. [type={step.GetType().Name}]");
+                continue;
+            }
+
             Log.Instance.Trace($"Running step... [type={step.GetType().Name}]");
 
             try
@@ -95,6 +102,14 @@ public class AutomationPipeline
         if (stepExceptions.Count != 0)
             throw new AggregateException(stepExceptions);
     }
+
+    private static TuningKind? GetTuningKind(IAutomationStep step) => step switch
+    {
+        PowerModeAutomationStep { State: PowerModeState.GodMode } => TuningKind.CustomMode,
+        GodModePresetAutomationStep or CycleGodModePresetAutomationStep => TuningKind.CustomMode,
+        OverclockDiscreteGPUAutomationStep { State: not ToggleState.Off } => TuningKind.GpuOverclock,
+        _ => null
+    };
 
     private IEnumerable<IAutomationStep> GetAllSteps(List<AutomationPipeline> pipelines)
     {

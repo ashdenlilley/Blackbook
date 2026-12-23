@@ -5,6 +5,7 @@ using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.System.Management;
 using LenovoLegionToolkit.Lib.Utils;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
+using LenovoLegionToolkit.Tuning;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -24,7 +25,8 @@ public class PowerModeFeature(
     WindowsPowerModeController windowsPowerModeController,
     WindowsPowerPlanController windowsPowerPlanController,
     ThermalModeListener thermalModeListener,
-    PowerModeListener powerModeListener)
+    PowerModeListener powerModeListener,
+    TuningGuard tuningGuard)
     : AbstractWmiFeature<PowerModeState>(WMI.LenovoGameZoneData.GetSmartFanModeAsync, WMI.LenovoGameZoneData.SetSmartFanModeAsync, WMI.LenovoGameZoneData.IsSupportSmartFanAsync, 1)
 {
     public bool AllowAllPowerModesOnBattery { get; set; }
@@ -141,8 +143,10 @@ public class PowerModeFeature(
     public async Task EnsureGodModeStateIsAppliedAsync(bool skipThrottle = false)
     {
         var state = await GetStateAsync().ConfigureAwait(false);
-        if (state != PowerModeState.GodMode)
+        var skipGodMode = tuningGuard.IsSkipped(TuningKind.CustomMode) || !godModeController.HasSavedPreset();
+        if (state != PowerModeState.GodMode || skipGodMode)
         {
+            Log.Instance.Trace($"God Mode preset not applied. [state={state}, skipGodMode={skipGodMode}]");
             await EnsureCorrectWindowsPowerSettingsAreSetAsync(skipThrottle: skipThrottle).ConfigureAwait(false);
             return;
         }

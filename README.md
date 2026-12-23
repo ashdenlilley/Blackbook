@@ -668,6 +668,7 @@ Some, less frequently needed, features or options can be enabled by using additi
 * `--proxy-allow-all-certs` - if needed relaxes criteria needed to establish HTTPS/SSL connections via proxy server
 * `--disable-update-checker` - disable update checks in LLT, in case you want to rely on winget, scoop etc.
 * `--disable-conflicting-software-warning` - disables warning banners when conflicting software is running
+* `--safe-start` - skips all automatic tuning (Custom mode preset, CPU and GPU overclock) for this start; saved settings are kept
 
 If you decide to use the arguments with `args.txt` file:
 1. Go to `%LOCALAPPDATA%\LenovoLegionToolkit`

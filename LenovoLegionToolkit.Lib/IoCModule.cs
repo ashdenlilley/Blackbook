@@ -139,6 +139,7 @@ public class IoCModule : Module
         builder.Register<GodModeController>();
         builder.Register<GPUController>();
         builder.Register<GPUOverclockController>();
+        builder.Register<TuningGuard>();
         builder.Register<RGBKeyboardBacklightController>();
         builder.Register<LampArrayController>();
         builder.Register<SensorsController>();

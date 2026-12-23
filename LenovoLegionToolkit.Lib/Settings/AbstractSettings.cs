@@ -21,12 +21,15 @@ public abstract class AbstractSettings<T> where T : class, new()
         protected set => _store = value;
     }
 
-    protected AbstractSettings(string filename)
+    /// <param name="filename">Name of the settings file.</param>
+    /// <param name="polymorphicTypes">Interfaces or base classes whose implementations are stored with their type name.</param>
+    protected AbstractSettings(string filename, params Type[] polymorphicTypes)
     {
         JsonSerializerSettings = new()
         {
             Formatting = Formatting.Indented,
             TypeNameHandling = TypeNameHandling.Auto,
+            SerializationBinder = new SettingsTypeBinder(polymorphicTypes),
             ObjectCreationHandling = ObjectCreationHandling.Replace,
             Converters = { new StringEnumConverter() }
         };

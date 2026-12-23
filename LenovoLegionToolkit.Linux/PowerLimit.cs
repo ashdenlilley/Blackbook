@@ -5,16 +5,21 @@ using LenovoLegionToolkit.Tuning;
 
 namespace LenovoLegionToolkit.Linux;
 
-/// <summary>One ppt_* firmware attribute of the lenovo-wmi-other driver.</summary>
+/// <summary>A power or temperature limit among the firmware attributes of the lenovo-wmi-other driver.</summary>
 public sealed record PowerLimit(string Name, string Path, string? DisplayName, long? Current, TuningRange Range)
 {
     public const string Unavailable = "not exposed by this kernel (needs the lenovo-wmi-other driver, Linux 6.17 or newer, and firmware support)";
+
+    // Left out on purpose: dgpu_enable, which can take the GPU away from the running system, and gpu_mode.
+    private static readonly string[] OtherLimits = ["cpu_temp", "gpu_temp", "gpu_nv_ac_offset", "gpu_nv_bpl", "gpu_nv_cpu_boost", "gpu_nv_ctgp", "gpu_nv_ppab"];
+
+    private static bool IsLimit(string name) => name.StartsWith("ppt_") || OtherLimits.Contains(name);
 
     public static IReadOnlyList<PowerLimit> FindAll(Sysfs sysfs) =>
         sysfs.Directories("sys/class/firmware-attributes")
             .Where(d => System.IO.Path.GetFileName(d).StartsWith("lenovo-wmi-other"))
             .SelectMany(d => sysfs.Directories($"{d}/attributes"))
-            .Where(d => System.IO.Path.GetFileName(d).StartsWith("ppt_") && sysfs.Read($"{d}/type") == "integer")
+            .Where(d => IsLimit(System.IO.Path.GetFileName(d)) && sysfs.Read($"{d}/type") == "integer")
             .Select(d => new PowerLimit(
                 System.IO.Path.GetFileName(d),
                 $"{d}/current_value",

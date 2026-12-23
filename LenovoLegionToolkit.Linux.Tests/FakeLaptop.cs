@@ -24,6 +24,9 @@ public sealed class FakeLaptop : Sysfs, IDisposable
 
     public FakeLaptop() : this(Directory.CreateTempSubdirectory("blackbook-").FullName) { }
 
+    /// <summary>What opening the driver library returns; null means that the library is missing.</summary>
+    public FakeGpu? Gpu { get; set; } = new();
+
     private FakeLaptop(string root) : base(root) => _root = root;
 
     public static FakeLaptop Full(string mode = "custom")
@@ -53,6 +56,9 @@ public sealed class FakeLaptop : Sysfs, IDisposable
         laptop.Put($"{Fans}/fan2_input", "0");
         laptop.Put("sys/class/power_supply/ADP0/type", "Mains");
         laptop.Put("sys/class/power_supply/ADP0/online", "0");
+        laptop.Put($"{FakeGpu.Device}/vendor", "0x10de");
+        laptop.Put($"{FakeGpu.Device}/class", "0x030000");
+        laptop.Put($"{FakeGpu.Device}/power/runtime_status", "active");
         return laptop;
     }
 
@@ -117,8 +123,11 @@ public sealed class FakeLaptop : Sysfs, IDisposable
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        return (Program.Run(args, this, output, error, new StringReader(input)), output.ToString(), error.ToString());
+        return (Program.Run(args, this, output, error, new StringReader(input), openGpu: OpenGpu), output.ToString(), error.ToString());
     }
+
+    private INvidiaGpu OpenGpu(string address) =>
+        Gpu?.Open(address) ?? throw new GpuException("the NVIDIA driver is not installed", unsupported: true);
 
     public void Dispose() => Directory.Delete(_root, true);
 }

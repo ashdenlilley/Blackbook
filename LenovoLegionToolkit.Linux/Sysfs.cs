@@ -26,6 +26,8 @@ public class Sysfs(string root = "/")
     public long? ReadNumber(string path) =>
         long.TryParse(Read(path), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) ? value : null;
 
+    public string FullPath(string path) => Path.Combine(root, path);
+
     public bool Exists(string path) => File.Exists(Path.Combine(root, path));
 
     public IReadOnlyList<string> Directories(string path)

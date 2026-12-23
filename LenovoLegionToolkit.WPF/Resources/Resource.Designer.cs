@@ -6858,6 +6858,24 @@ namespace LenovoLegionToolkit.WPF.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Settings saved. They apply when the GPU overclock is switched on..
+        /// </summary>
+        public static string OverclockDiscreteGPUSettingsWindow_Saved_Message {
+            get {
+                return ResourceManager.GetString("OverclockDiscreteGPUSettingsWindow_Saved_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings saved, but not tried yet. Switch the GPU overclock on from the dashboard to try them. Automations cannot switch it on until you keep them..
+        /// </summary>
+        public static string OverclockDiscreteGPUSettingsWindow_SavedNotKept_Message {
+            get {
+                return ResourceManager.GetString("OverclockDiscreteGPUSettingsWindow_SavedNotKept_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Overclock GPU Settings.
         /// </summary>
         public static string OverclockDiscreteGPUSettingsWindow_Title {

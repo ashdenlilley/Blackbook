@@ -21,7 +21,7 @@ public sealed class TuningTrial(TuningKind kind, TimeSpan timeout, TimeProvider?
     private readonly object _lock = new();
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
     private readonly TaskCompletionSource<bool> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly TaskCompletionSource _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<TuningTrialResult> _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private long? _startedAt;
 
@@ -55,7 +55,8 @@ public sealed class TuningTrial(TuningKind kind, TimeSpan timeout, TimeProvider?
     /// <summary>Can be called at any time. During the apply it takes effect as soon as the apply has finished.</summary>
     public void Undo() => _answer.TrySetResult(false);
 
-    public Task UndoAndWaitAsync()
+    /// <summary>The result is <see cref="TuningTrialResult.Kept"/> when the user answered first.</summary>
+    public Task<TuningTrialResult> UndoAndWaitAsync()
     {
         Undo();
         return _finished.Task;
@@ -67,10 +68,12 @@ public sealed class TuningTrial(TuningKind kind, TimeSpan timeout, TimeProvider?
     /// <param name="undo">Restores the previous values, returns false when it could not.</param>
     public async Task<TuningTrialResult> RunAsync(Func<Task<bool>> apply, Action<TuningTrial> ask, Func<Task> keep, Func<Task<bool>> undo)
     {
+        var result = TuningTrialResult.NotApplied;
+
         try
         {
             if (!await apply().ConfigureAwait(false))
-                return TuningTrialResult.NotApplied;
+                return result;
 
             lock (_lock)
                 _startedAt = _timeProvider.GetTimestamp();
@@ -83,14 +86,14 @@ public sealed class TuningTrial(TuningKind kind, TimeSpan timeout, TimeProvider?
             if (await _answer.Task.ConfigureAwait(false))
             {
                 await keep().ConfigureAwait(false);
-                return TuningTrialResult.Kept;
+                return result = TuningTrialResult.Kept;
             }
 
-            return await undo().ConfigureAwait(false) ? TuningTrialResult.Undone : TuningTrialResult.UndoFailed;
+            return result = await undo().ConfigureAwait(false) ? TuningTrialResult.Undone : TuningTrialResult.UndoFailed;
         }
         finally
         {
-            _finished.TrySetResult();
+            _finished.TrySetResult(result);
         }
     }
 }

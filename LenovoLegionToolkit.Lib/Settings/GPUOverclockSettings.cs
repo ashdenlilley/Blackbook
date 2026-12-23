@@ -8,5 +8,6 @@ public class GPUOverclockSettings() : AbstractSettings<GPUOverclockSettingsStore
     {
         public bool Enabled { get; set; }
         public GPUOverclockInfo Info { get; set; } = GPUOverclockInfo.Zero;
+        public GPUOverclockInfo? KeptInfo { get; set; }
     }
 }

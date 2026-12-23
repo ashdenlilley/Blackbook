@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
@@ -135,6 +136,44 @@ public sealed class TuningTrialTests
         await end.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal(Old, _active);
         Assert.Equal(0, _asked);
+    }
+
+    [Theory]
+    [InlineData(false, true, TuningTrialResult.Undone)]
+    [InlineData(false, false, TuningTrialResult.UndoFailed)]
+    [InlineData(true, true, TuningTrialResult.Kept)]
+    public async Task WaitingForTheEndReportsTheResult(bool keepFirst, bool canUndo, TuningTrialResult expected)
+    {
+        var run = Run(canUndo: canUndo);
+        if (keepFirst)
+            _trial.Keep();
+
+        Assert.Equal(expected, await Finish(_trial.UndoAndWaitAsync()));
+        Assert.Equal(expected, await Finish(run));
+    }
+
+    [Fact]
+    public async Task UndoRunsAfterTheCallerReleasedItsLock()
+    {
+        // An apply of saved values ends the trial while it holds the lock that the undo needs.
+        using var applyLock = new SemaphoreSlim(1, 1);
+        var run = _trial.RunAsync(() => Task.FromResult(true), _ => { }, () => Task.CompletedTask, () =>
+        {
+            var entered = applyLock.Wait(TimeSpan.FromSeconds(5));
+            if (entered)
+                applyLock.Release();
+            return Task.FromResult(entered);
+        });
+
+        // On the thread pool, because the test's own context would keep the undo from running inside this call.
+        await Task.Run(() =>
+        {
+            applyLock.Wait();
+            _trial.Undo();
+            applyLock.Release();
+        });
+
+        Assert.Equal(TuningTrialResult.Undone, await Finish(run));
     }
 
     [Fact]

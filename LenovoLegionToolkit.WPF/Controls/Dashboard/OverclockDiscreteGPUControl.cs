@@ -113,10 +113,10 @@ public class OverclockDiscreteGPUControl : AbstractRefreshingControl
                 return;
 
             var enabled = _toggle.IsChecked.Value;
-            var (_, info) = _controller.GetState();
 
             if (enabled)
             {
+                var (_, info) = _controller.GetState();
                 var owner = Window.GetWindow(this)!;
                 var result = await Task.Run(() => _controller.TryStateAsync(info, t => KeepTuningWindow.Show(owner, t)));
                 if (result != TuningTrialResult.Kept)
@@ -125,8 +125,7 @@ public class OverclockDiscreteGPUControl : AbstractRefreshingControl
                 return;
             }
 
-            _controller.SaveState(enabled, info);
-            await _controller.ApplyStateAsync(true);
+            await _controller.SetEnabledAsync(false);
         }
         catch (Exception ex)
         {

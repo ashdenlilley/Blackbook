@@ -21,7 +21,7 @@ public class OverclockDiscreteGPUAutomationStep(ToggleState state)
         if (!await _controller.IsSupportedAsync().ConfigureAwait(false))
             return;
 
-        var (isEnabled, info) = _controller.GetState();
+        var (isEnabled, _) = _controller.GetState();
 
         bool targetState = State switch
         {
@@ -31,9 +31,7 @@ public class OverclockDiscreteGPUAutomationStep(ToggleState state)
             _ => isEnabled
         };
 
-        _controller.SaveState(targetState, info);
-
-        await _controller.ApplyStateAsync(true).ConfigureAwait(false);
+        await _controller.SetEnabledAsync(targetState).ConfigureAwait(false);
     }
 
     IAutomationStep IAutomationStep.DeepCopy() => new OverclockDiscreteGPUAutomationStep(State);

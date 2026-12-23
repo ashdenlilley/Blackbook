@@ -127,17 +127,22 @@ public partial class OverclockDiscreteGPUSettingsWindow
         SnackbarHelper.Show(Resource.OverclockDiscreteGPUSettingsWindow_Title, message, type);
     }
 
-    private void SaveButton_Click(object sender, RoutedEventArgs e)
+    private async void SaveButton_Click(object sender, RoutedEventArgs e)
     {
-        Save();
-        SnackbarHelper.Show(Resource.OverclockDiscreteGPUSettingsWindow_Title, Resource.Snackbar_SettingsApplied_Message, SnackbarType.Success);
-        Close();
-    }
+        var info = GetInfo();
 
-    private void Save()
-    {
-        var (enabled, _) = _gpuOverclockController.GetState();
-        _gpuOverclockController.SaveState(enabled, GetInfo());
+        // An automation can switch the overclock on while this window is open.
+        if (!await _gpuOverclockController.SaveWhileOffAsync(info))
+        {
+            await ApplyAsync(closeWhenKept: true);
+            return;
+        }
+
+        var message = _gpuOverclockController.IsKept(info)
+            ? Resource.OverclockDiscreteGPUSettingsWindow_Saved_Message
+            : Resource.OverclockDiscreteGPUSettingsWindow_SavedNotKept_Message;
+        SnackbarHelper.Show(Resource.OverclockDiscreteGPUSettingsWindow_Title, message, SnackbarType.Success);
+        Close();
     }
 
     private GPUOverclockInfo GetInfo()

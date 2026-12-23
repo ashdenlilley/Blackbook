@@ -36,6 +36,10 @@ jobs:
       run: |
         dotnet test LenovoLegionToolkit.Tuning.Tests/LenovoLegionToolkit.Tuning.Tests.csproj -c Release
         dotnet test LenovoLegionToolkit.Linux.Tests/LenovoLegionToolkit.Linux.Tests.csproj -c Release
+    - name: Check packages for known vulnerabilities
+      continue-on-error: true
+      run: bash ./audit_packages.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      shell: bash
     - name: Publish
       run: >
         dotnet publish LenovoLegionToolkit.Linux/LenovoLegionToolkit.Linux.csproj -c Release -r linux-x64 --self-contained

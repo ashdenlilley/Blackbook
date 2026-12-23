@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -23,13 +24,14 @@ public sealed record Status(
     BatteryStatus? Battery,
     IReadOnlyList<Fan> Fans,
     bool? AcOnline,
+    GpuStatus? Gpu,
     IReadOnlyDictionary<string, string> Unavailable)
 {
     private const string Unknown = "unknown";
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public static Status Read(Sysfs sysfs)
+    public static Status Read(Sysfs sysfs, Func<string, INvidiaGpu> openGpu)
     {
         var mode = Linux.PowerMode.Find(sysfs);
         var limits = PowerLimit.FindAll(sysfs);
@@ -70,6 +72,7 @@ public sealed record Status(
             power.BatteryName is { } name ? new(name, power.Percent, power.BatteryStatus, power.Watts) : null,
             fans,
             power.AcOnline,
+            Linux.Gpu.ReadStatus(sysfs, openGpu, unavailable),
             unavailable);
     }
 
@@ -98,8 +101,22 @@ public sealed record Status(
                 + (f.Target switch { null => "no manual control", 0 => "automatic", { } target => $"set to {target}" })
                 + $", min {Text(f.Min)}, max {Text(f.Max)})");
 
+        Line("GPU", Why("gpu") ?? $"{Gpu!.Name ?? Unknown}, driver {Gpu.DriverVersion ?? Unknown}, "
+            + (Gpu.Watts is { } draw ? string.Create(CultureInfo.InvariantCulture, $"{draw:0.0} W") : "power draw not reported")
+            + (Gpu.LimitWatts is { } limit ? string.Create(CultureInfo.InvariantCulture, $" (limit {limit:0.0} W)") : ""));
+        if (Gpu is { Asleep: false })
+        {
+            GpuLine("core offset", "gpuCore", OffsetText(Gpu.Core));
+            GpuLine("memory offset", "gpuMemory", OffsetText(Gpu.Memory));
+            GpuLine("max clock", "gpuMaxClock", Gpu.MaxClock is not { } cap ? null
+                : (cap.LastSet is { } last ? $"last set to {last} MHz by blackbook, which the driver cannot confirm" : "not known; the driver cannot report it")
+                + $" (min {cap.Choices[0]}, max {cap.Choices[^1]})");
+        }
+
         string? Why(string key) => Unavailable.GetValueOrDefault(key);
         string Text(long? value) => value?.ToString(CultureInfo.InvariantCulture) ?? Unknown;
+        string? OffsetText(OffsetStatus? o) => o is null ? null : $"{o.Offset} MHz (min {o.Min}, max {o.Max})";
+        void GpuLine(string name, string key, string? value) => output.WriteLine($"  {name,-16} {value ?? Why(key)}");
         void Line(string name, string value) => output.WriteLine($"{name + ":",-14} {value}".TrimEnd());
     }
 }

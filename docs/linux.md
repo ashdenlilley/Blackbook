@@ -12,7 +12,7 @@ chmod +x blackbook          # the zip does not keep the executable bit
 sudo ./blackbook mode custom
 sudo ./blackbook limits ppt_pl1_spl=<value> ppt_pl2_sppt=<value>
 sudo ./blackbook conservation on
-sudo ./blackbook reset      # firmware default limits, then balanced
+sudo ./blackbook reset      # firmware default limits, then balanced, then GPU defaults
 ```
 
 Add `--dry-run` to see what a command would change. `status` lists the values your firmware accepts, and says so when the kernel does not expose something.
@@ -26,6 +26,23 @@ Add `--dry-run` to see what a command would change. `status` lists the values yo
 ## Fans
 
 `status` shows the fan speeds and whether the firmware offers manual control. Blackbook does not change them yet. The driver takes one target speed per fan, not a curve, and [on a Legion Pro 7 Gen 10](https://github.com/Sl-Sanda-Ru/linux-legion) the fans did not return to automatic after a manual speed until the laptop was fully drained of power. Whether the Gen 8 does the same has to be tested first. The power mode still changes how the fans behave.
+
+## Overclock or undervolt the GPU
+
+```bash
+sudo ./blackbook gpu core=150 memory=1000             # overclock
+sudo ./blackbook gpu core=150 max-clock=1800          # undervolt
+sudo ./blackbook gpu reset
+```
+
+The values are examples of the syntax, not advice. A change is active for 30 seconds. Type `keep` to keep it; any other answer, closing the terminal or no answer undoes it, and the exit code is then 1. Nothing is saved or applied at startup.
+
+- `core` and `memory` are offsets in MHz to the clocks the GPU would choose itself. The driver reports the allowed range; `status` shows it.
+- `memory` counts double: `memory=1000` raises the memory clock by about 500 MHz, because the driver counts the transfer rate. That is the experience of users of other tools; NVIDIA does not document it.
+- `max-clock` caps the core clock at one of the clocks the driver supports; `off` removes the cap. Linux has no direct voltage control. With a positive `core` offset, each clock runs at the voltage of a lower one, and the cap keeps the GPU away from the high clocks where that is unstable.
+- The driver cannot report the cap. `blackbook` remembers the last one it set until the next boot and shows it as unconfirmed. Undo goes back to that cap, or to no cap if there is none. A cap set by another tool, such as `nvidia-smi -lgc`, is unknown: undo and `reset` do not bring it back.
+- The driver forgets all of this at a restart, and possibly earlier: when no program uses the GPU, it may unload its state unless `nvidia-persistenced` runs.
+- `status` does not wake a sleeping GPU. The `gpu` commands and `reset` do.
 
 ## Measure battery drain
 
@@ -55,18 +72,24 @@ How to read the result:
 - `Would last` is the full capacity that the battery reports now, not its design capacity, divided by the average drain.
 - Connecting AC ends the run without a result. Ctrl+C keeps what was measured and marks the run as partial.
 
+## Limits of the GPU
+
+`limits` also covers `gpu_nv_ctgp` (configurable total graphics power), `gpu_nv_ppab` (dynamic boost), `gpu_nv_bpl` (base power limit), `gpu_nv_cpu_boost` (GPU to CPU dynamic boost), `gpu_nv_ac_offset` (total processing power offset on AC), `gpu_temp` and `cpu_temp` (thermal limits), as far as the firmware offers them. `dgpu_enable` and `gpu_mode` are left out on purpose: they are switches, not limits, and `dgpu_enable` can take the GPU away from the running system.
+
 ## Kernel versions
 
 | Feature | Driver | Linux |
 | --- | --- | --- |
 | Power modes | [`lenovo-wmi-gamezone`](https://docs.kernel.org/wmi/devices/lenovo-wmi-gamezone.html) | 6.17 |
 | Limits `ppt_pl1_spl`, `ppt_pl2_sppt`, `ppt_pl3_fppt` | [`lenovo-wmi-other`](https://docs.kernel.org/wmi/devices/lenovo-wmi-other.html) | 6.17 |
-| More `ppt_*` limits | `lenovo-wmi-other` | 7.2 |
 | Fan speeds | `lenovo-wmi-other` | 7.0 |
+| More `ppt_*` limits, `cpu_temp`, `gpu_temp` and `gpu_nv_*` | `lenovo-wmi-other` | 7.2 |
 | Conservation mode | `ideapad_laptop` (`conservation_mode`) | 4.14 |
 | Charge types `Standard`, `Long_Life` | `ideapad_laptop` ([`charge_types`](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-class-power)) | 6.17 |
 | Charge type `Fast`, where the firmware supports it | `ideapad_laptop` | 6.19 |
 
 Use Linux 6.19 or newer if you can. On 6.17 and 6.18, laptops whose firmware has an Extreme mode show it as `performance` and the normal performance mode as `balanced-performance`; from 6.19 they are `max-power` and `performance`.
+
+GPU tuning needs the NVIDIA driver with its `libnvidia-ml` library, version 555 or newer for the offsets. Prefer 570 or newer: users report that older ones always read an offset back as 0, and then a change is refused.
 
 The distribution must also enable the drivers (`CONFIG_LENOVO_WMI_GAMEZONE`, `CONFIG_LENOVO_WMI_TUNING`, `CONFIG_IDEAPAD_LAPTOP`).

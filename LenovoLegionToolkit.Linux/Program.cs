@@ -19,7 +19,10 @@ public static class Program
           blackbook limits <name>=<value>...  Set power limits; needs the "custom" power mode
           blackbook conservation on|off       Stop charging early to protect the battery
           blackbook charge-type <name>        Set the charge type, such as Standard or Long_Life
-          blackbook reset                     Firmware default limits, then the balanced mode
+          blackbook gpu [core=<MHz>] [memory=<MHz>] [max-clock=<MHz>|off]
+                                              Overclock or undervolt the NVIDIA GPU, on trial
+          blackbook gpu reset                 GPU offsets back to 0, no max clock
+          blackbook reset                     Firmware default limits, then the balanced mode, then "gpu reset"
           blackbook measure --label <text> [--minutes <n>] [--file <path>]
                                               Measure the battery drain and save the result
           blackbook compare <label>... [--file <path>]...
@@ -31,9 +34,12 @@ public static class Program
           --help      Show this help
 
         "status" lists the names and values that this laptop accepts. Changes need root.
+        "gpu" undoes the change after 30 seconds unless you type "keep". core and memory are offsets.
+        A max clock together with a positive core offset is an undervolt. The memory offset counts
+        double: memory=1000 raises the memory clock by about 500 MHz.
         "measure" takes 15 minutes by default and only works on battery. Results go to
         blackbook-measurements.jsonl in your home directory unless --file says otherwise.
-        Exit codes: 0 done, 1 refused or failed, 2 wrong usage.
+        Exit codes: 0 done, 1 refused, failed or undone, 2 wrong usage.
         """;
 
     public static int Main(string[] args)
@@ -49,8 +55,9 @@ public static class Program
         return Run(args, new Sysfs(), Console.Out, Console.Error, Console.In, stop: stop.Token);
     }
 
-    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default)
+    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default, Func<string, INvidiaGpu>? openGpu = null)
     {
+        openGpu ??= Nvml.Open;
         try
         {
             var dryRun = args.Contains("--dry-run");
@@ -63,10 +70,10 @@ public static class Program
                     output.WriteLine(typeof(Program).Assembly.GetName().Version);
                     return 0;
                 case ["status"]:
-                    Status.Read(sysfs).Print(output);
+                    Status.Read(sysfs, openGpu).Print(output);
                     return 0;
                 case ["status", "--json"]:
-                    output.WriteLine(Status.Read(sysfs).ToJson());
+                    output.WriteLine(Status.Read(sysfs, openGpu).ToJson());
                     return 0;
                 case ["mode", var name]:
                     var mode = FindMode(sysfs);
@@ -83,7 +90,20 @@ public static class Program
                     Apply(power.ChargeType == type ? [] : [power.SetChargeType(type)]);
                     return 0;
                 case ["reset"]:
-                    return Reset(sysfs, dryRun, output, error);
+                    var exitCode = 1;
+                    try
+                    {
+                        exitCode = Reset(sysfs, dryRun, output, error);
+                    }
+                    catch (CommandException e)
+                    {
+                        error.WriteLine(e.Message);
+                    }
+                    return Math.Max(exitCode, Gpu.ResetIfPresent(dryRun, sysfs, openGpu, output, error));
+                case ["gpu", "reset"]:
+                    return Gpu.Reset(dryRun, sysfs, openGpu, output, error);
+                case ["gpu", .. var settings] when settings.Length > 0 && settings.All(s => s.Contains('=')):
+                    return Gpu.Set(settings, dryRun, sysfs, openGpu, input ?? TextReader.Null, output, time, stop);
                 case ["measure", .. var options] when !dryRun:
                     return Measure(options);
                 case ["compare", .. var options] when !dryRun:

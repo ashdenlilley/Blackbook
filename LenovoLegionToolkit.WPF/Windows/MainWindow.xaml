@@ -136,6 +136,7 @@
                         Icon="Settings24"
                         PageTag="settings"
                         PageType="{x:Type pages:SettingsPage}" />
+                    <!--  Blackbook: the donate page is upstream's, so it is not listed.
                     <custom:NavigationItem
                         Content="{x:Static resources:Resource.MainWindow_NavigationItem_Donate}"
                         Icon="Heart24"
@@ -148,6 +149,7 @@
                             <SolidColorBrush Color="{DynamicResource SystemAccentColorSecondary}" />
                         </custom:NavigationItem.IconForeground>
                     </custom:NavigationItem>
+                    -->
                     <custom:NavigationItem
                         Content="{x:Static resources:Resource.MainWindow_NavigationItem_About}"
                         Icon="Info24"

@@ -15,8 +15,8 @@ public class Program
 
     private static Parser BuildCommandLine()
     {
-        var root = new RootCommand("Utility that controls Lenovo Legion Toolkit from command line.\n\n" +
-                                   "Lenovo Legion Toolkit must be running in the background and CLI setting must be " +
+        var root = new RootCommand("Utility that controls Blackbook from command line.\n\n" +
+                                   "Blackbook must be running in the background and CLI setting must be " +
                                    "turned on for this utility to work.");
 
         var builder = new CommandLineBuilder(root)
@@ -299,7 +299,7 @@ public class Program
         var message = ex switch
         {
             IpcConnectException => "Failed to connect. " +
-                                   "Make sure that Lenovo Legion Toolkit is running " +
+                                   "Make sure that Blackbook is running " +
                                    "in background and CLI is enabled in Settings.",
             IpcException => ex.Message,
             _ => ex.ToString()

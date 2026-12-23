@@ -111,7 +111,7 @@
                 </custom:CardControl>
 
 
-                <custom:CardControl x:Name="_updateAvailableCard" Margin="0,0,0,8">
+                <custom:CardControl x:Name="_updateAvailableCard" Margin="0,0,0,8" Visibility="Collapsed">
                     <custom:CardControl.Header>
                         <controls:CardHeaderControl Title="{x:Static resources:Resource.NotificationsSettingsWindow_Updates_Title}" />
                     </custom:CardControl.Header>

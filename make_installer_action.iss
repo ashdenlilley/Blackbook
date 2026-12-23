@@ -208,6 +208,8 @@ begin
     GitHubLink.Cursor := crHand;
     GitHubLink.OnClick := @GitHubLinkClick;
 
+    // Blackbook: upstream's community links are left out.
+#ifdef ShowDiscordLinks
     OfficialDiscordLink := TNewStaticText.Create(WizardForm);
     OfficialDiscordLink.Parent := WizardForm.FinishedPage;
     OfficialDiscordLink.Top := GitHubLink.Top + GitHubLink.Height + ScaleY(8);
@@ -237,9 +239,10 @@ begin
     LOQDiscordLink.Font.Style := [fsUnderline];
     LOQDiscordLink.Cursor := crHand;
     LOQDiscordLink.OnClick := @LOQDiscordLinkClick;
+#endif
 
     if WizardForm.RunList.Visible then
-      WizardForm.RunList.Top := LOQDiscordLink.Top + LOQDiscordLink.Height + ScaleY(12);
+      WizardForm.RunList.Top := GitHubLink.Top + GitHubLink.Height + ScaleY(12);
   end;
 end;
 

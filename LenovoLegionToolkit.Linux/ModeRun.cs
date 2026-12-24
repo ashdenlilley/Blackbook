@@ -207,10 +207,7 @@ public sealed class ModeRun
         using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, PassOn);
         try
         {
-            // .NET ignores a broken pipe, and the command would inherit that: "yes | head -1" in a build would then fail.
-            signal(BrokenPipe, DefaultAction);
-            using var process = Process.Start(new ProcessStartInfo(program, command.Skip(1)) { UseShellExecute = false })!;
-            signal(BrokenPipe, Ignore);
+            using var process = StartCommand(new ProcessStartInfo(program, command.Skip(1)) { UseShellExecute = false });
             started.SetResult(process.Id);
             process.WaitForExit();
             return process.ExitCode;
@@ -229,8 +226,22 @@ public sealed class ModeRun
         }
     }
 
+    internal static Process StartCommand(ProcessStartInfo info)
+    {
+        // .NET ignores a broken pipe, and the command would inherit that: "yes | head -1" in a build would then fail.
+        signal(BrokenPipe, DefaultAction);
+        try
+        {
+            return Process.Start(info)!;
+        }
+        finally
+        {
+            signal(BrokenPipe, Ignore);
+        }
+    }
+
     // Process.Start would also look next to blackbook and in the working directory, which a shell does not do.
-    private static string? Resolve(string name)
+    internal static string? Resolve(string name)
     {
         IEnumerable<string> candidates = name.Contains('/')
             ? [name]

@@ -30,6 +30,7 @@ The projects target .NET 9. With only a newer SDK, set `DOTNET_ROLL_FORWARD=Majo
 7. **Window.** Check the password prompt, whether it asks again within a few minutes, dark and light, and that closing the window during a trial undoes it.
 8. **Sleep and wake,** then compare `status` with the one from before.
 9. **Battery.** `blackbook measure` on Linux and `llt measure` on Windows, following the rules in linux.md.
+   **Compile time.** Run the example under "Time a command" in linux.md on both systems. On Linux, compare the temperature with `sensors`. On Windows, run `llt time` once in a normal and once in an administrator terminal: the first should say why there is no temperature, the second should show the value and the power mode that the app shows. If a normal terminal shows them as well, correct linux.md. Try Ctrl+C on both.
 10. **Fans, last and with the owner present.** First see in step 1 whether `target` exists at all. Agree on the way out above before the first write.
 
 ## Not built
@@ -44,3 +45,4 @@ The projects target .NET 9. With only a newer SDK, set `DOTNET_ROLL_FORWARD=Majo
 - That a memory offset counts double comes from users, not from NVIDIA.
 - Writing the CPU voltage through the first CPU is assumed to reach all cores.
 - Bit 20 of register 0x194 as the overclocking lock comes from older CPUs. The read back decides.
+- `llt time` reads the CPU temperature with firmware feature 0x05040000, as the app does. That Windows refuses this without administrator rights is experience, not documented by Microsoft for these classes.

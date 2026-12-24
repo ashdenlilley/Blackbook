@@ -18,7 +18,7 @@ public class Program
     {
         var root = new RootCommand("Utility that controls Blackbook from command line.\n\n" +
                                    "Blackbook must be running in the background and CLI setting must be " +
-                                   "turned on for this utility to work, except for measure and compare.");
+                                   "turned on for this utility to work, except for measure, compare, time and compare-times.");
 
         var builder = new CommandLineBuilder(root)
             .UseDefaults()
@@ -30,6 +30,8 @@ public class Program
         root.AddCommand(BuildRGBCommand());
         root.AddCommand(BuildMeasureCommand());
         root.AddCommand(BuildCompareCommand());
+        root.AddCommand(TimeCommandLine.BuildTimeCommand());
+        root.AddCommand(TimeCommandLine.BuildCompareCommand());
 
         return builder.Build();
     }

@@ -1,8 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text.Json;
 
 namespace LenovoLegionToolkit.Tuning;
 
@@ -32,32 +29,11 @@ public sealed record BatteryRun(
 {
     private const double CapacityTolerance = 0.1;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true
-    };
-
     public double? HoursPerCharge => FullWh / AverageWatts;
 
     public bool? CapacityAgrees => CapacityWatts is { } watts ? Math.Abs(watts - AverageWatts) <= CapacityTolerance * AverageWatts : null;
 
-    public void Append(string path) => File.AppendAllText(path, JsonSerializer.Serialize(this, JsonOptions) + "\n");
+    public void Append(string path) => JsonLines.Append(path, this);
 
-    public static IReadOnlyList<BatteryRun> Load(string path) => File.ReadAllLines(path)
-        .Select((line, index) => (line, number: index + 1))
-        .Where(l => !string.IsNullOrWhiteSpace(l.line))
-        .Select(l =>
-        {
-            try
-            {
-                return JsonSerializer.Deserialize<BatteryRun>(l.line, JsonOptions) ?? throw new JsonException();
-            }
-            catch (JsonException)
-            {
-                throw new InvalidDataException($"{path}: line {l.number} is not a measurement.");
-            }
-        })
-        .ToArray();
+    public static IReadOnlyList<BatteryRun> Load(string path) => JsonLines.Load<BatteryRun>(path, "measurement");
 }

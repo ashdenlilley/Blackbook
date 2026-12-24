@@ -63,6 +63,9 @@ jobs:
         code=0
         blackbook doctor || code=$?
         test "$code" = 1
+        blackbook time --label ci --file times.jsonl -- sleep 0.1
+        blackbook time --label ci --file times.jsonl --runs 1 -- sleep 0.2
+        blackbook compare-times ci --file times.jsonl | grep "NOT comparable"
     - name: Open the window
       run: |
         code=0

@@ -29,7 +29,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v5
       with:
-        ref: blackbook
+        ref: master
         fetch-depth: 0
         persist-credentials: false
     # Commit subjects and file names come from upstream: they are only ever printed, indented so
@@ -65,7 +65,7 @@ jobs:
         try_merge master >> "$GITHUB_STEP_SUMMARY"
         echo "result=$result" >> "$GITHUB_OUTPUT"
         if [ "$result" = conflict ]; then
-          echo "::error::Upstream master no longer merges into blackbook, see the summary"
+          echo "::error::Upstream master no longer merges into Blackbook's master, see the summary"
           exit 1
         fi
         if [ "$result" = clean ]; then
@@ -73,7 +73,7 @@ jobs:
           git read-tree "$tree"
           git checkout-index --all --prefix="$RUNNER_TEMP/merged/"
         fi
-    # Runs blackbook's copy of the script; the merged one could have been changed.
+    # Runs Blackbook's copy of the script; the merged one could have been changed.
     - name: Check rebrand
       if: steps.merge.outputs.result == 'clean'
       run: |
@@ -111,7 +111,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v5
       with:
-        ref: blackbook
+        ref: master
         persist-credentials: false
     - name: Setup .NET
       uses: actions/setup-dotnet@v5

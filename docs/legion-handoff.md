@@ -4,7 +4,7 @@ For whoever continues this on the laptop itself. Nothing in `LenovoLegionToolkit
 
 ## Ground rules
 
-- The branch is `blackbook`, not `master`. Pull requests go to this fork only, never to the original project.
+- The branch is `master` of `https://github.com/ashdenlilley/Blackbook`. Pull requests go to this fork only, never to the original project.
 - Save open work before every tuning step, and start in the balanced mode.
 - **Do not write `fan*_target`, by hand or in code, before the fan test below is agreed with the owner.** On a Legion Pro 7 Gen 10, [another project](https://github.com/Sl-Sanda-Ru/linux-legion) reports that the fans never return to automatic after one manual speed, that writing 0 stops them, and that a new power mode, sleep or restart does not help. Its way out: shut down, unplug the charger, hold the power button for 30 seconds, start again. Whether the Gen 8 does the same is unknown.
 - Never write `dgpu_enable` or `gpu_mode` of `lenovo-wmi-other`.

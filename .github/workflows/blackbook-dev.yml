@@ -6,9 +6,9 @@ env:
 on:
   workflow_dispatch:
   push:
-    branches: [ blackbook ]
+    branches: [ master ]
   pull_request:
-    branches: [ blackbook ]
+    branches: [ master ]
 
 permissions:
   contents: read

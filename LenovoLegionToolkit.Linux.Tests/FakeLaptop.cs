@@ -87,6 +87,34 @@ public sealed class FakeLaptop : Sysfs, IDisposable
         File.WriteAllText(file, content + "\n");
     }
 
+    /// <summary>A running process with these open files. The files are real links, as in /proc, and lead nowhere.</summary>
+    public void PutProcess(int pid, string name, int uid, params string[] files)
+    {
+        Put($"proc/{pid}/comm", name);
+        Put($"proc/{pid}/stat", $"{pid} ({name}) S 1 {pid} {pid} 0 -1 4194304 100");
+        Put($"proc/{pid}/status", $"Name:\t{name}\nUid:\t{uid}\t{uid}\t{uid}\t{uid}");
+        Directory.CreateDirectory(FullPath($"proc/{pid}/fd"));
+        for (var i = 0; i < files.Length; i++)
+            File.CreateSymbolicLink(FullPath($"proc/{pid}/fd/{i}"), files[i]);
+    }
+
+    /// <summary>Runs before the open files of a process are read; throws to refuse. File permissions do not stop root, which may run the tests.</summary>
+    public Action<string> BeforeOpenFiles { get; set; } = _ => { };
+
+    public override IReadOnlyList<string>? OpenFiles(string process)
+    {
+        try
+        {
+            BeforeOpenFiles(process);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        return base.OpenFiles(process);
+    }
+
     public void Remove(string path)
     {
         if (Directory.Exists(Path.Combine(_root, path)))

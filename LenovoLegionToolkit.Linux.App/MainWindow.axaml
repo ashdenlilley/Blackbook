@@ -185,6 +185,35 @@
                 </StackPanel>
               </StackPanel>
             </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="heading" Text="Programs using the GPU" />
+                    <TextBlock Classes="muted" Text="{Binding GpuUsersState}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Check again" Command="{Binding ReadGpuUsers}" VerticalAlignment="Top" AutomationProperties.Name="Check again which programs use the GPU" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding GpuUserList}" IsVisible="{Binding GpuUserList.Count}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="core:GpuUser">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,6">
+                        <StackPanel>
+                          <TextBlock Classes="text" Text="{Binding Name}" FontWeight="SemiBold" />
+                          <TextBlock Classes="muted" Text="{Binding AccessText}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                          <TextBlock Classes="text" Text="{Binding User}" HorizontalAlignment="Right" />
+                          <TextBlock Classes="muted" Text="{Binding Pid, StringFormat='PID {0}'}" HorizontalAlignment="Right" />
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="muted" Text="{Binding GpuUsersNote}" IsVisible="{Binding GpuUsersNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

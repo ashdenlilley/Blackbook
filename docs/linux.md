@@ -19,7 +19,13 @@ Run the same steps again to update. It needs 64-bit Linux on x86_64 and installs
 - `/usr/local/share/applications/blackbook.desktop` for the applications menu;
 - `/usr/share/polkit-1/actions/local.blackbook.policy` for the password prompt.
 
-To remove exactly these files, run `sudo blackbook reset` if you want the normal power settings back, then `sudo /opt/blackbook/uninstall.sh`. Your measurements stay.
+Only if you turn on [automatic modes](#automatic-modes-for-battery-and-mains), these are added as well, and `auto off` removes them again:
+
+- `/etc/blackbook/auto.conf` with your choice, which an update keeps;
+- `/etc/systemd/system/blackbook-auto.service`, and links to it in the `.target.wants` folders of `suspend`, `hibernate`, `hybrid-sleep` and `suspend-then-hibernate` next to it;
+- `/etc/udev/rules.d/90-blackbook-auto.rules`.
+
+To remove all these files, run `sudo blackbook reset` if you want the normal power settings back, then `sudo /opt/blackbook/uninstall.sh`. Your measurements stay.
 
 ## Check the setup
 
@@ -53,6 +59,30 @@ Add `--dry-run` to see what a command would change. `status` lists the values yo
 - `reset` does not change charging or the CPU voltage; that has `cpu-voltage reset`.
 - power-profiles-daemon or TuneD may change the power mode as well.
 
+## Automatic modes for battery and mains
+
+```bash
+blackbook auto                                      # show the state
+sudo blackbook auto on                              # low-power on battery, performance on mains
+sudo blackbook auto on battery=balanced mains=max-power
+sudo blackbook auto off
+```
+
+This is off until you turn it on, here or on the *Power* page of the window. It then sets the mode now, at each startup, and when the charger is connected or removed, also while the laptop slept. `max-power` is only used when you name it. Before Linux 6.19, `performance` can be the Extreme mode; where `balanced-performance` exists without `max-power`, that is the default for mains.
+
+- A mode that you choose yourself, with Fn+Q, the window or `blackbook mode`, stays until the charger is really connected or removed, or until the next startup. Sleep alone does not change it.
+- Only the power mode is switched, never limits, GPU or CPU voltage. The `custom` mode is left alone, because the firmware would drop its limits; the log says so.
+- There is no daemon. A udev rule starts a systemd service for a moment when a power supply reports something. The mode follows after 2 seconds without another change, so that a loose plug does not switch it back and forth. It takes 10 seconds when the battery is charging but no adapter is reported, because the battery can be late to notice.
+- USB-C power counts as mains, also from a weak charger. If the kernel does not say where the power comes from, the mode is left alone.
+- During `blackbook run` a change of the charger still switches the mode. The mode for the new power source then stays when the command ends.
+- `sudo blackbook reset` does not turn this off.
+- See what it did with `journalctl -u blackbook-auto`.
+
+Use one tool for this. `blackbook auto` and `blackbook doctor` name power-profiles-daemon and TuneD when they run; Blackbook does not turn them off.
+
+- power-profiles-daemon sets the profile it saved when it starts. Blackbook waits for it at startup. KDE Plasma can choose a [power profile for AC and for battery](https://docs.kde.org/stable_kf6/en/powerdevil/kcontrol/powerdevil/index.html): leave that unset.
+- TuneD's `tuned-ppd`, the default on Fedora's desktops, sets its own profile again when the charger changes, which can undo Blackbook's choice. `battery_detection=false` in `/etc/tuned/ppd.conf` stops that.
+
 ## A power mode for one command
 
 ```bash
@@ -68,6 +98,7 @@ This sets the `performance` mode, or the one you name, runs the command and sets
 - If something else changed the mode meanwhile, such as Fn+Q, it is left alone.
 - It refuses to leave the `custom` mode, because the firmware would drop your limits. Choose another mode first, or add `--mode custom`.
 - When two of these overlap, the first one to start restores the mode when it ends, also while the other still runs.
+- With [automatic modes](#automatic-modes-for-battery-and-mains), the mode is not set back when the charger was connected or removed meanwhile.
 - After a power loss, a crash of the system or a killed helper, nothing restores the mode. Check `blackbook status`.
 - `--dry-run` before the `--` shows what would happen. Everything after the `--` belongs to the command.
 - The exit code is 1 when Blackbook refuses, 127 when the command is not found and 126 when it cannot be started.

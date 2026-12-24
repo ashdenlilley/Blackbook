@@ -18,6 +18,10 @@ public static class Program
           blackbook mode <name>               Set the power mode
           blackbook run [--mode <name>] -- <command> [args...]
                                               Use a power mode, performance by default, while a command runs
+          blackbook auto                      Show the automatic power modes for battery and mains
+          blackbook auto on [battery=<mode>] [mains=<mode>]
+                                              Switch the mode with the charger; low-power and performance by default
+          blackbook auto off                  Stop doing that and remove its files
           blackbook limits <name>=<value>...  Set power limits; needs the "custom" power mode
           blackbook conservation on|off       Stop charging early to protect the battery
           blackbook charge-type <name>        Set the charge type, such as Standard or Long_Life
@@ -77,7 +81,7 @@ public static class Program
         return Run(args, new Sysfs(), Console.Out, Console.Error, Console.In, stop: stop.Token);
     }
 
-    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default, Func<string, INvidiaGpu>? openGpu = null, ModeRun? modeRun = null)
+    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default, Func<string, INvidiaGpu>? openGpu = null, ModeRun? modeRun = null, AutoMode? autoMode = null)
     {
         openGpu ??= Nvml.Open;
         try
@@ -109,6 +113,8 @@ public static class Program
                     return (modeRun ?? new()).Run(name, command, dryRun, sysfs, output, error, stop);
                 case [ModeRun.Helper, var name] when !dryRun:
                     return ModeRun.Hold(name, sysfs, output, (modeRun ?? new()).WaitForCaller, stop);
+                case ["auto", .. var options]:
+                    return (autoMode ?? new()).Run(options, dryRun, sysfs, output) ?? WrongUsage();
                 case ["limits", .. var limits] when limits.Length > 0 && limits.All(l => l.Contains('=')):
                     Apply(PlanLimits(sysfs, limits));
                     return 0;

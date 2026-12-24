@@ -66,6 +66,22 @@ jobs:
         blackbook time --label ci --file times.jsonl -- sleep 0.1
         blackbook time --label ci --file times.jsonl --runs 1 -- sleep 0.2
         blackbook compare-times ci --file times.jsonl | grep "NOT comparable"
+    # The runner has no power modes, so "auto on" refuses. With saved settings, an update installs the same files.
+    - name: Automatic modes
+      run: |
+        code=0
+        sudo blackbook auto on || code=$?
+        test "$code" = 1
+        test ! -e /etc/blackbook
+        sudo mkdir /etc/blackbook
+        printf '[battery]\nmode=low-power\n[mains]\nmode=performance\n' | sudo tee /etc/blackbook/auto.conf
+        sudo ./unpacked/install.sh | grep "Automatic power modes stay on"
+        systemd-analyze verify /etc/systemd/system/blackbook-auto.service
+        udevadm verify /etc/udev/rules.d/90-blackbook-auto.rules
+        systemctl is-enabled blackbook-auto.service
+        # Fails or leaves the mode alone, because there is none; the file must stay either way.
+        sudo systemctl start blackbook-auto.service || true
+        test -f /etc/blackbook/auto.conf
     - name: Open the window
       run: |
         code=0
@@ -75,6 +91,7 @@ jobs:
       run: |
         sudo /opt/blackbook/uninstall.sh --yes
         test -z "$(find /opt /usr/local/bin /usr/local/share/applications /usr/share/polkit-1 -maxdepth 2 -iname '*blackbook*')"
+        test -z "$(sudo find /etc -iname '*blackbook*')"
     - name: Upload package
       uses: actions/upload-artifact@v4
       with:

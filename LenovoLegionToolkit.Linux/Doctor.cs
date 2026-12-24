@@ -137,17 +137,22 @@ public static partial class Doctor
             ? new("pkexec", CheckState.Ok, "The window can ask for your password to change a setting.")
             : new("pkexec", CheckState.Missing, "The window cannot change settings without it; install it with \"sudo apt install pkexec\" (Fedora and Arch: the polkit package) or use sudo in a terminal.");
 
-    private static Check ProfileDaemon(Sysfs sysfs)
-    {
-        const string name = "Other power tools";
-        var running = sysfs.Directories("proc")
+    /// <summary>Running programs that may change the power mode as well.</summary>
+    public static IReadOnlyList<string> PowerTools(Sysfs sysfs) =>
+        sysfs.Directories("proc")
             .Where(d => char.IsAsciiDigit(d["proc/".Length]))
             // The kernel cuts process names off after 15 characters.
             .Select(d => sysfs.Read($"{d}/comm") switch { "power-profiles-" => "power-profiles-daemon", "tuned" or "tuned-ppd" => "TuneD", _ => null })
             .OfType<string>().Distinct().ToArray();
-        return running.Length == 0
+
+    private static Check ProfileDaemon(Sysfs sysfs)
+    {
+        const string name = "Other power tools";
+        var running = PowerTools(sysfs);
+        return running.Count == 0
             ? new(name, CheckState.NotNeeded, "Neither power-profiles-daemon nor TuneD is running, so nothing else changes the power mode.")
-            : new(name, CheckState.Ok, $"{string.Join(" and ", running)} is running and may change the power mode as well; choose the mode in one place only.");
+            : new(name, CheckState.Ok, $"{string.Join(" and ", running)} is running and may change the power mode as well; choose the mode in one place only."
+                + (sysfs.Exists(AutoMode.ConfigFile) ? " Blackbook's automatic modes are on too: turn them off with \"sudo blackbook auto off\", or do not let the desktop switch modes with the charger." : ""));
     }
 
     /// <summary>Whether the running kernel comes with the module, as a file ("dep") or built in ("builtin").</summary>

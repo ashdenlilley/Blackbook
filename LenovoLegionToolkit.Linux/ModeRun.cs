@@ -81,6 +81,7 @@ public sealed class ModeRun
         if (elevated is null)
             return Execute(command, program, error);
 
+        var source = AutoMode.HandledSource(sysfs);
         using var helper = Start(elevated);
         if (helper.StandardOutput.ReadLine() is var answer && answer != Ready)
             throw new CommandException($"{answer ?? "The power mode was not switched."} The command was not run.");
@@ -94,12 +95,18 @@ public sealed class ModeRun
         {
             helper.StandardInput.Close();
             helper.StandardOutput.Close();
-            error.WriteLine(Outcome(mode!, name, previous!));
+            error.WriteLine(Outcome(mode!, name, previous!, () => IsForNewSource(sysfs, name, source)));
         }
     }
 
-    private string Outcome(PowerMode mode, string name, string previous)
+    /// <summary>The previous mode belongs to the old power source, so it must not replace the automatic one for the new source.</summary>
+    private static bool IsForNewSource(Sysfs sysfs, string name, string? source) => name != PowerMode.Custom && AutoMode.HasSwitched(sysfs, source);
+
+    private string Outcome(PowerMode mode, string name, string previous, Func<bool> isForNewSource)
     {
+        if (mode.Current == name && isForNewSource())
+            return $"The power mode stays {name}, which is the automatic one for the new power source.";
+
         var current = mode.Current;
         for (var clock = Stopwatch.StartNew(); (current is null || current == name) && clock.Elapsed < RestoreTimeout; current = mode.Current)
             Thread.Sleep(50);
@@ -125,6 +132,7 @@ public sealed class ModeRun
         try
         {
             var mode = PowerMode.Find(sysfs);
+            var source = AutoMode.HandledSource(sysfs);
             var change = Plan(mode, name) ?? throw new CommandException($"The power mode was changed to {name} by something else just now.");
             Changes.Apply(sysfs, [change]);
             Say(Ready);
@@ -136,7 +144,7 @@ public sealed class ModeRun
             }) { IsBackground = true }.Start();
             ended.Wait();
 
-            if (mode!.Current == name)
+            if (mode!.Current == name && !IsForNewSource(sysfs, name, source))
                 Changes.Apply(sysfs, [mode.Set(change.Previous)]);
             return 0;
         }

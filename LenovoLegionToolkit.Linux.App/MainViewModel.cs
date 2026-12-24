@@ -70,6 +70,10 @@ public sealed class MainViewModel : Observable
         UseDefaultLimits = Local(() => Each(Limits, l => l.Wanted = l.Default ?? l.Wanted), () => LimitsEnabled && Limits.Any(l => l.Default is not null && l.Default != l.Wanted));
         Reset = Change("Reset power", () => ["reset"], () => _status?.PowerMode is not null);
 
+        TurnOnAuto = Change("Automatic modes", () => Auto.Arguments, () => Auto.CanTurnOn);
+        TurnOffAuto = Change("Turn off automatic modes", () => ["auto", "off"], () => Auto.IsOn);
+        Auto.Edited += Refresh;
+
         ReadGpu = Local(() => _ = ReadGpuAsync(), () => !IsReadingGpu && ChangesUnavailable is null);
         ReadGpuUsers = Local(() => _ = ReadGpuUsersAsync());
         ApplyGpu = Change("GPU tuning", () => ["gpu", .. GpuSettings.Where(s => s.IsEdited).Select(s => s.Argument)], () => GpuSettings.Any(s => s.IsEdited), isTrial: true);
@@ -113,6 +117,8 @@ public sealed class MainViewModel : Observable
             if (!Set(ref _selectedPage, value))
                 return;
             Changed(nameof(PageIndex));
+            if (value == Page.Power)
+                _ = ReadStatusAsync();
             if (value == Page.Gpu)
                 _ = OpenGpuPageAsync();
             if (value == Page.Setup)
@@ -171,6 +177,10 @@ public sealed class MainViewModel : Observable
     public Command DiscardLimits { get; }
     public Command UseDefaultLimits { get; }
     public Command Reset { get; }
+
+    public AutoSection Auto { get; } = new();
+    public Command TurnOnAuto { get; }
+    public Command TurnOffAuto { get; }
 
     // --- GPU ---
 
@@ -279,6 +289,12 @@ public sealed class MainViewModel : Observable
         try
         {
             Show(await Task.Run(_backend.ReadStatus));
+            // Only for its page, because it looks through all processes for other power tools.
+            if (SelectedPage == Page.Power)
+            {
+                Auto.Update(await Task.Run(_backend.ReadAuto), _status!.PowerModeChoices, Label);
+                Refresh();
+            }
         }
         finally
         {

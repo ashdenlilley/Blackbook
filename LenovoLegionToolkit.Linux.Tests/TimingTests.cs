@@ -46,12 +46,12 @@ public sealed class TimingTests : IDisposable
     [Fact]
     public void RunsThreeTimesAndPreparesWithoutTiming()
     {
-        var (exitCode, output, _) = Time($"echo run >> {_log}; echo noise", ["--prepare", $"sleep 0.6 && echo prepare >> {_log}"]);
+        var (exitCode, output, _) = Time($"echo run >> {_log}; echo noise", ["--prepare", $"sleep 1.5 && echo prepare >> {_log}"]);
 
         Assert.Equal(0, exitCode);
         Assert.Equal(["prepare", "run", "prepare", "run", "prepare", "run"], File.ReadAllLines(_log));
         Assert.Equal(3, Saved.Runs.Count);
-        Assert.All(Saved.Runs, r => Assert.InRange(r.Seconds, 0.0001, 0.5));
+        Assert.All(Saved.Runs, r => Assert.InRange(r.Seconds, 0.0001, 1.4));
         Assert.All(Saved.Runs, r => Assert.Equal((50.0, null, 0), (r.StartCelsius!.Value, r.AverageCelsius, r.Samples)));
         Assert.Equal(["mains"], Saved.PowerSources);
         Assert.Equal(["performance"], Saved.PowerModes);

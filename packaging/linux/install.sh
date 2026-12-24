@@ -38,6 +38,11 @@ main() {
   put 644 local.blackbook.policy "$root/usr/share/polkit-1/actions/local.blackbook.policy"
   ln -sfn /opt/blackbook/blackbook "$link"
 
+  # Its rule and service come from the program itself. Only this version knows whether they changed.
+  if [ -z "$root" ] && [ -f /etc/blackbook/auto.conf ]; then
+    "$opt/blackbook" auto update || echo "Run \"sudo blackbook auto on\" again to use automatic power modes." >&2
+  fi
+
   echo "Blackbook $("$opt/blackbook" --version) is installed. Open it from the applications menu, or run \"blackbook --help\"."
   echo "To remove it, run \"sudo /opt/blackbook/uninstall.sh\"."
   if ! command -v pkexec >/dev/null; then

@@ -82,6 +82,7 @@ public sealed class MainViewModel : Observable
                 Change($"Forget the saved {k.Label}", () => ["tuning", "off", k.Name], () => Service!.Items.Single(i => i.Name == k.Name).IsSaved))).ToArray()
         };
         LoadTuning = Change("Load the saved tuning", () => ["tuning", "load"], () => Service.CanLoad);
+        Vrr = new(backend.ReadVrr, (title, args, when) => Change(title, args, when, asUser: true), action => Local(action));
 
         ReadGpu = Local(() => _ = ReadGpuAsync(), () => !IsReadingGpu && ChangesUnavailable is null);
         ReadGpuUsers = Local(() => _ = ReadGpuUsersAsync());
@@ -128,6 +129,9 @@ public sealed class MainViewModel : Observable
             Changed(nameof(PageIndex));
             if (value is Page.Power or Page.Startup)
                 _ = ReadStatusAsync();
+            if (value == Page.Power)
+                _ = Vrr.ReadAsync();
+
             if (value == Page.Gpu)
                 _ = OpenGpuPageAsync();
             if (value == Page.Setup)
@@ -193,6 +197,7 @@ public sealed class MainViewModel : Observable
 
     public ServiceSection Service { get; }
     public Command LoadTuning { get; }
+    public VrrSection Vrr { get; }
 
     // --- GPU ---
 
@@ -431,16 +436,16 @@ public sealed class MainViewModel : Observable
         Refresh();
     }
 
-    private async Task RunAsync(string title, string[] args, bool isTrial)
+    private async Task RunAsync(string title, string[] args, bool isTrial, bool asUser)
     {
         if (!CanChange)
             return;
 
         ActivityTitle = title;
-        ActivityState = "Waiting for the password dialog and the command…";
+        ActivityState = asUser ? "Running…" : "Waiting for the password dialog and the command…";
         ActivityOutput = "";
         ActivityFailed = false;
-        var run = _run = _backend.Change(args, isTrial);
+        var run = _run = asUser ? _backend.ChangeAsUser(args) : _backend.Change(args, isTrial);
         Changed(nameof(HasActivity));
         Refresh();
 
@@ -480,6 +485,8 @@ public sealed class MainViewModel : Observable
         await ReadStatusAsync();
         if (args[0] == "gpu")
             await ReadGpuAsync();
+        if (args[0] == "vrr")
+            await Vrr.ReadAsync();
         _run = null;
         Refresh();
     }
@@ -529,8 +536,8 @@ public sealed class MainViewModel : Observable
             action(item);
     }
 
-    private Command Change(string title, Func<string[]> args, Func<bool>? when = null, bool isTrial = false) =>
-        Local(() => _ = RunAsync(title, args(), isTrial), () => CanChange && (when?.Invoke() ?? true));
+    private Command Change(string title, Func<string[]> args, Func<bool>? when = null, bool isTrial = false, bool asUser = false) =>
+        Local(() => _ = RunAsync(title, args(), isTrial, asUser), () => CanChange && (when?.Invoke() ?? true));
 
     private Command Local(Action action, Func<bool>? when = null)
     {

@@ -24,5 +24,6 @@
 
 	<ItemGroup>
 		<Compile Include="..\LenovoLegionToolkit.Tuning.Tests\InstantTime.cs" />
+		<None Include="Desktops\*.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 </Project>

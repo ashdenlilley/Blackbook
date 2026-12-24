@@ -50,6 +50,7 @@ public static class Demo
         laptop.Put("lib/modules/7.0.0-14-generic/modules.dep", "kernel/arch/x86/kernel/msr.ko.zst:");
         laptop.Put("usr/bin/pkexec", "");
         laptop.Put("proc/812/comm", "power-profiles-");
+        FakePlasma.Install(laptop);
         laptop.PutProcess(1, "systemd", 0);
         laptop.PutProcess(2310, "gnome-shell", 1000, "/dev/dri/card1", "/dev/dri/renderD129");
         laptop.PutProcess(5127, "python3", 1000, "/dev/nvidiactl", "/dev/nvidia0", "/dev/nvidia0", "/dev/nvidia-uvm");
@@ -111,7 +112,7 @@ public static class Demo
         service.Handle(ServiceEvent.Settings);
         return command.Result;
 
-        int Run() => Program.Run(args, laptop, Console.Out, Console.Error, Console.In, openGpu: gpu.Open, stop: stop.Token, modeRun: ModeRun(laptop), autoMode: AutoMode());
+        int Run() => Program.Run(args, laptop, Console.Out, Console.Error, Console.In, openGpu: gpu.Open, stop: stop.Token, modeRun: ModeRun(laptop), autoMode: AutoMode(), vrr: new FakePlasma(laptop).Vrr);
     }
 
     private static AutoMode AutoMode() => new() { IsRoot = true };
@@ -154,6 +155,14 @@ public sealed class FakeBackend(FakeLaptop laptop) : Backend(laptop)
     public override IReadOnlyList<Check> ReadChecks() => Doctor.Read(laptop, _ => true);
 
     public override CommandRun ReadFullStatus() => CommandRun.Start(Tool(["status", "--json"]), isTrial: false);
+
+    public override VrrReading ReadVrr() => new FakePlasma(laptop).Vrr.Read(laptop);
+
+    public override CommandRun ChangeAsUser(IReadOnlyList<string> args)
+    {
+        Commands.Add($"as user: {string.Join(' ', args)}");
+        return CommandRun.Start(Tool(args), isTrial: false);
+    }
 
     public override CommandRun Change(IReadOnlyList<string> args, bool isTrial)
     {

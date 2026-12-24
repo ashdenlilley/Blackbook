@@ -247,6 +247,33 @@ public class WindowTests
     });
 
     [Fact]
+    public Task ChangesTheVrrPolicyAsTheUser() => InWindow(Demo.Laptop, async (_, model, backend) =>
+    {
+        model.SelectedPage = Page.Power;
+        await Until(() => model.Vrr.CanChoose);
+        Assert.Contains("240 Hz", model.Vrr.State);
+        Assert.Null(model.Vrr.Note);
+        Assert.True(model.Vrr.Choices[0].IsActive);
+
+        model.Vrr.Choices[1].Select.Execute(null);
+        Assert.DoesNotContain("password", model.ActivityState);
+        Assert.False(model.Vrr.Choices[1].IsActive);
+        await Idle(model);
+
+        Assert.True(model.Vrr.Choices[1].IsActive);
+        Assert.Equal(["as user: vrr automatic"], backend.Commands);
+    });
+
+    [Fact]
+    public Task SaysWhyVrrIsMissing() => InWindow(() => new(), async (_, model, _) =>
+    {
+        model.SelectedPage = Page.Power;
+        await Until(() => model.Vrr.State != "Reading…");
+        Assert.Contains("cannot be read", model.Vrr.State);
+        Assert.False(model.Vrr.CanChoose);
+    });
+
+    [Fact]
     public Task StopsReadingWhileMinimised() => InWindow(() => FakeLaptop.Full(), async (window, _, backend) =>
     {
         var reads = backend.Reads;

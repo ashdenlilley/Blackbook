@@ -167,6 +167,58 @@ How to read the result:
 - `Would last` is the full capacity that the battery reports now, not its design capacity, divided by the average drain.
 - Connecting AC ends the run without a result. Ctrl+C keeps what was measured and marks the run as partial.
 
+## Time a command
+
+Compares how long the same work takes on Linux and Windows, and how hot the CPU gets. Both systems have the same two commands: `blackbook` on Linux, `llt` in the installation folder on Windows. The app does not have to run.
+
+```bash
+blackbook time --label "linux" --prepare "cargo clean" -- cargo build --release --locked
+blackbook compare-times "linux" "windows" --file linux.jsonl --file windows.jsonl
+```
+
+- `time` runs what follows the `--` 3 times, or `--runs` times, and then shows the median and the spread. The median is not moved by one slow run, such as a first one that still had to load files from the disk.
+- `--prepare` runs before each run and is not timed. It goes to a shell: `sh` on Linux, `cmd` on Windows. The command after the `--` runs without a shell; on Windows, start scripts such as `npm` with `cmd /c npm run build`.
+- The command runs as you. On Linux `time` refuses to run as root. To use a power mode meanwhile: `blackbook run -- blackbook time --label … -- <command>`.
+- The output of the command is read but not shown, because drawing it takes time that differs between terminals. The command gets no input. If a run or a preparation fails, everything stops, the end of its output is shown and nothing is saved.
+- The time ends when the command itself ends. A build server that it leaves behind is not waited for.
+- Ctrl+C stops the test. Complete runs are kept and marked as partial.
+- The CPU temperature is read every 2 seconds. The average and the maximum need a command that takes longer than that, and a short peak in between is missed. `CPU at starts` shows whether each run began equally warm.
+- The power source and mode are read at the start and end of each run and every 10 seconds. A change is reported.
+- Each test adds one line to `blackbook-times.jsonl` in your home directory, or to `--file`. Copy the files to one system to compare. `compare-times` shows every test that has one of the labels, and warns when the commands, preparations, power sources, power modes or sensors differ.
+
+### Temperature on Windows
+
+`llt` asks the Lenovo firmware for the CPU temperature and the power mode, as the app does. Windows usually only allows that with administrator rights. Without them, both are shown as not available or unknown; the times are still right. To get them, open a terminal with *Run as administrator* and run `llt time` there. **The command that you time then has administrator rights too**, so only do this with a project that you trust.
+
+Windows also has thermal zone counters that need no such rights. They are left out on purpose: they show zones that the firmware defines, not necessarily the CPU.
+
+The two sensors are not the same. Linux reads the [package sensor in the CPU](https://docs.kernel.org/hwmon/coretemp.html); the firmware on Windows reports its own value, and how it is measured and smoothed is not documented. Compare the times first, and only trust a clear difference in temperature, above all in the average.
+
+### A fair comparison
+
+Keep everything the same except the system:
+
+- the same commit, the same lock file and the same compiler version, with the same options. Download the dependencies before the test;
+- the same internal disk. NTFS and ext4 or btrfs behave differently with many small files, which is part of the result. Never build on the partition of the other system, on a USB disk, or in WSL;
+- plugged in with the original charger, in the same power mode: quiet is `low-power`, balance is `balanced`. The names of the higher modes depend on the kernel, see [Kernel versions](#kernel-versions);
+- the same CPU voltage, power limits and room temperature, and the laptop in the same place;
+- nothing else running: updates, indexing, cloud sync, browsers. Wait a few minutes after a start, and turn automatic sleep off;
+- let the laptop cool down for 10 minutes between tests, until `CPU at starts` begins at the same value.
+
+Antivirus counts on Windows. Microsoft Defender checks files as a build opens them. Test it the way you would really work, and write that in the label. Microsoft recommends a [Dev Drive](https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-endpoint-antivirus-performance-mode), where these checks run later, over excluding folders.
+
+An example that is the same on both, with [Rust](https://rustup.rs) installed (on Windows with the Visual Studio build tools):
+
+```bash
+rustup toolchain install 1.90.0 --profile minimal
+git clone --depth 1 --branch 14.1.1 https://github.com/BurntSushi/ripgrep
+cd ripgrep
+cargo +1.90.0 fetch --locked
+blackbook time --label "linux" --runs 5 --prepare "cargo +1.90.0 clean" -- cargo +1.90.0 build --release --locked
+```
+
+On Windows the last line starts with `llt` and has another label. This project builds quickly; your own project tells more, and a build of several minutes shows the heat better. The linker and system libraries still differ, because each system builds a program for itself. A difference smaller than the spread means nothing.
+
 ## Limits of the GPU
 
 `limits` also covers `gpu_nv_ctgp` (configurable total graphics power), `gpu_nv_ppab` (dynamic boost), `gpu_nv_bpl` (base power limit), `gpu_nv_cpu_boost` (GPU to CPU dynamic boost), `gpu_nv_ac_offset` (total processing power offset on AC), `gpu_temp` and `cpu_temp` (thermal limits), as far as the firmware offers them. `dgpu_enable` and `gpu_mode` are left out on purpose: they are switches, not limits, and `dgpu_enable` can take the GPU away from the running system.

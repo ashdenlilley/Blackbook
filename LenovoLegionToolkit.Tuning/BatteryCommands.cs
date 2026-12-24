@@ -68,14 +68,8 @@ public static class BatteryCommands
         try
         {
             var all = (files.Count > 0 ? files : [DefaultFile]).SelectMany(BatteryRun.Load).ToArray();
-            var unknown = labels.Except(all.Select(r => r.Label)).ToArray();
-            var runs = all.Where(r => labels.Contains(r.Label)).ToArray();
-            if (unknown.Length > 0 || runs.Length < 2)
-            {
-                error.WriteLine((unknown.Length > 0 ? $"No run is labelled {string.Join(", ", unknown)}." : "Only one run has this label; two are needed.")
-                    + $" Labels: {string.Join(", ", all.Select(r => r.Label).Distinct())}");
+            if (ResultTable.Select(all, labels, r => r.Label, error) is not { } runs)
                 return 1;
-            }
 
             Print(runs, output);
             return 0;
@@ -89,37 +83,23 @@ public static class BatteryCommands
 
     private static void Print(IReadOnlyList<BatteryRun> runs, TextWriter output)
     {
-        var widths = new int[runs.Count];
-        (string Name, string[] Cells)[] rows =
-        [
-            Row("Run", r => r.Label),
-            Row("System", r => r.Os),
-            Row("Started", r => Text($"{r.StartedAt:yyyy-MM-dd HH:mm}")),
-            Row("Status", r => r.Partial ? "PARTIAL, stopped early" : "complete"),
-            Row("Measured", r => Text($"{r.MeasuredMinutes:0.0} min")),
-            Row("Samples", r => Text($"{r.Samples}, {r.MissingSamples} missing")),
-            Row("Sleep or clock", r => r.Gaps == 0 ? "no gaps" : Text($"{r.Gaps} gap(s) left out")),
-            Row("Average", r => Text($"{r.AverageWatts:0.0} W")),
-            Row("Spread", r => Text($"+-{r.DeviationWatts:0.0} W ({r.MinWatts:0.0} to {r.MaxWatts:0.0})")),
-            Row("Energy used", r => Text($"{r.EnergyWh:0.00} Wh")),
-            Row("Charge", r => r is { StartPercent: { } start, EndPercent: { } end } ? Text($"{start:0}% to {end:0}%") : "not reported"),
-            Row("Full battery", r => r.FullWh is { } full ? Text($"{full:0.0} Wh") : "not reported"),
-            Row("Would last", r => r.HoursPerCharge is { } hours ? Text($"{hours:0.0} h") : "unknown"),
-            Row("Capacity check", r => r.CapacityWatts is { } watts
+        ResultTable.Print(runs, output,
+            ("Run", r => r.Label),
+            ("System", r => r.Os),
+            ("Started", r => Text($"{r.StartedAt:yyyy-MM-dd HH:mm}")),
+            ("Status", r => r.Partial ? "PARTIAL, stopped early" : "complete"),
+            ("Measured", r => Text($"{r.MeasuredMinutes:0.0} min")),
+            ("Samples", r => Text($"{r.Samples}, {r.MissingSamples} missing")),
+            ("Sleep or clock", r => r.Gaps == 0 ? "no gaps" : Text($"{r.Gaps} gap(s) left out")),
+            ("Average", r => Text($"{r.AverageWatts:0.0} W")),
+            ("Spread", r => Text($"+-{r.DeviationWatts:0.0} W ({r.MinWatts:0.0} to {r.MaxWatts:0.0})")),
+            ("Energy used", r => Text($"{r.EnergyWh:0.00} Wh")),
+            ("Charge", r => r is { StartPercent: { } start, EndPercent: { } end } ? Text($"{start:0}% to {end:0}%") : "not reported"),
+            ("Full battery", r => r.FullWh is { } full ? Text($"{full:0.0} Wh") : "not reported"),
+            ("Would last", r => r.HoursPerCharge is { } hours ? Text($"{hours:0.0} h") : "unknown"),
+            ("Capacity check", r => r.CapacityWatts is { } watts
                 ? Text($"{watts:0.0} W, {(r.CapacityAgrees == true ? "agrees" : "DISAGREES")}")
-                : "not possible")
-        ];
-
-        foreach (var (name, cells) in rows)
-            output.WriteLine($"{name + ":",-16}{string.Join("  ", cells.Select((c, i) => c.PadRight(widths[i])))}".TrimEnd());
-
-        (string, string[]) Row(string name, Func<BatteryRun, string> cell)
-        {
-            var cells = runs.Select(cell).ToArray();
-            for (var i = 0; i < cells.Length; i++)
-                widths[i] = Math.Max(widths[i], cells[i].Length);
-            return (name, cells);
-        }
+                : "not possible"));
 
         static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
     }

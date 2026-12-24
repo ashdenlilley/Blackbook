@@ -32,6 +32,10 @@ public static class Program
                                               Measure the battery drain and save the result
           blackbook compare <label>... [--file <path>]...
                                               Show all runs with these labels side by side
+          blackbook time --label <text> [--runs <n>] [--prepare <command>] [--file <path>] -- <command> [args...]
+                                              Time a command several times, with the CPU temperature
+          blackbook compare-times <label>... [--file <path>]...
+                                              Show all timed tests with these labels side by side
           blackbook doctor                    Check what this system still needs; changes nothing
 
         Options:
@@ -49,6 +53,8 @@ public static class Program
         too low can freeze the laptop and lose unsaved work, also hours later. A restart clears it.
         "measure" takes 15 minutes by default and only works on battery. Results go to
         blackbook-measurements.jsonl in your home directory unless --file says otherwise.
+        "time" runs the command 3 times by default, as you, and does not show its output. "--prepare" runs
+        in a shell before each run and is not timed. Results go to blackbook-times.jsonl.
         Exit codes: 0 done, 1 refused, failed or undone, 2 wrong usage.
         """;
 
@@ -61,7 +67,7 @@ public static class Program
         }
 
         // Ctrl+C between two writes would skip the restore; every command that writes ends by itself within seconds.
-        // Only "measure" and tuning trials listen to the token.
+        // Only "measure", "time" and tuning trials listen to the token.
         var stop = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
         {
@@ -76,7 +82,7 @@ public static class Program
         openGpu ??= Nvml.Open;
         try
         {
-            // What follows "--" belongs to the command of "run".
+            // What follows "--" belongs to the command of "run" or "time".
             var own = args.TakeWhile(a => a != "--").ToArray();
             var dryRun = own.Contains("--dry-run");
             switch (own.Where(a => a != "--dry-run").Concat(args.Skip(own.Length)).ToArray())
@@ -139,7 +145,11 @@ public static class Program
                 case ["measure", .. var options] when !dryRun:
                     return Measure(options);
                 case ["compare", .. var options] when !dryRun:
-                    return Compare(options);
+                    return Compare(options, BatteryCommands.Compare);
+                case ["time", .. var options] when !dryRun:
+                    return Timing.Run(options, (modeRun ?? new()).IsRoot, sysfs, output, error, time, stop) ?? WrongUsage();
+                case ["compare-times", .. var options] when !dryRun:
+                    return Compare(options, TimeCommands.Compare);
                 default:
                     return WrongUsage();
             }
@@ -176,7 +186,7 @@ public static class Program
                     : BatteryCommands.MeasureAsync(new Power(sysfs).ReadDrain, label, minutes, file, output, error, time, stop).GetAwaiter().GetResult();
             }
 
-            int Compare(string[] options)
+            int Compare(string[] options, Func<IReadOnlyCollection<string>, IReadOnlyCollection<string>, TextWriter, TextWriter, int> compare)
             {
                 var labels = new List<string>();
                 var files = new List<string>();
@@ -190,7 +200,7 @@ public static class Program
                         return WrongUsage();
                 }
 
-                return labels.Count == 0 || labels.Any(l => l.StartsWith("--")) ? WrongUsage() : BatteryCommands.Compare(labels, files, output, error);
+                return labels.Count == 0 || labels.Any(l => l.StartsWith("--")) ? WrongUsage() : compare(labels, files, output, error);
             }
 
             void Apply(IReadOnlyList<Change> changes)

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Blackbook</vendor>
+  <!-- Covers only the command line tool; the window itself never runs as root. -->
+  <action id="local.blackbook.change">
+    <description>Change the settings of this laptop with Blackbook</description>
+    <message>Enter your password to let Blackbook change this laptop's settings: $(command_line)</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/blackbook/blackbook</annotate>
+  </action>
+</policyconfig>

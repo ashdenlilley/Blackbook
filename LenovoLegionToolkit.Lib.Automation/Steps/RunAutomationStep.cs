@@ -37,7 +37,7 @@ public class RunAutomationStep(string? scriptPath, string? scriptArguments, bool
             }
         }
 
-        var (_, output) = await CMD.RunAsync(ScriptPath,
+        var (_, output) = await UserCMD.RunAsync(ScriptPath,
             ScriptArguments ?? string.Empty,
             RunSilently,
             WaitUntilFinished,

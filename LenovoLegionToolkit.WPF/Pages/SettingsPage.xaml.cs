@@ -105,7 +105,8 @@ public partial class SettingsPage
             new() { Key = "Display", Title = WPF.Resources.Resource.SettingsPage_Category_Display, Icon = SymbolRegular.Desktop24 },
             new() { Key = "SmartKeys", Title = WPF.Resources.Resource.SettingsPage_Category_SmartKeys, Icon = SymbolRegular.Keyboard24 },
             new() { Key = "SoftwareControl", Title = WPF.Resources.Resource.SettingsPage_Category_SoftwareControl, Icon = SymbolRegular.ShieldTask24 },
-            new() { Key = "Updates", Title = WPF.Resources.Resource.SettingsPage_Category_Updates, Icon = SymbolRegular.ArrowSync24 },
+            // Blackbook: updates are off for good, so the page would be blank.
+            // new() { Key = "Updates", Title = WPF.Resources.Resource.SettingsPage_Category_Updates, Icon = SymbolRegular.ArrowSync24 },
             new() { Key = "Integrations", Title = WPF.Resources.Resource.SettingsPage_Category_Integrations, Icon = SymbolRegular.PlugConnected24 }
         };
 

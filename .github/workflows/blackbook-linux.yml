@@ -1,0 +1,124 @@
+name: Blackbook Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blackbook-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 9.0.x
+    - name: Resolve version
+      id: version
+      run: |
+        base=$(sed -n 's:.*<Version>\([0-9]*\.[0-9]*\.[0-9]*\).*:\1:p' Directory.Build.props)
+        test -n "$base"
+        echo "version=$base.${{ github.run_number }}" | tee -a "$GITHUB_OUTPUT"
+    - name: Test
+      run: |
+        dotnet test LenovoLegionToolkit.Tuning.Tests/LenovoLegionToolkit.Tuning.Tests.csproj -c Release
+        dotnet test LenovoLegionToolkit.Linux.Tests/LenovoLegionToolkit.Linux.Tests.csproj -c Release
+    - name: Check packages for known vulnerabilities
+      continue-on-error: true
+      run: bash ./audit_packages.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      shell: bash
+    - name: Publish
+      run: |
+        shellcheck packaging/linux/*.sh
+        ./packaging/linux/package.sh ${{ steps.version.outputs.version }}
+        ls -l build/*.tar.gz
+    - name: Install
+      run: |
+        mkdir unpacked
+        tar -xzf build/blackbook-linux-*.tar.gz -C unpacked --strip-components=1
+        sudo ./unpacked/install.sh
+        sudo ./unpacked/install.sh >/dev/null  # An update over itself.
+        test "$(stat -c '%U %a' /opt/blackbook /opt/blackbook/blackbook | sort -u)" = "root 755"
+        # polkit silently ignores a policy file that it does not like.
+        for _ in 1 2 3 4 5; do pkaction --verbose --action-id local.blackbook.change && break; sleep 1; done
+        pkaction --action-id local.blackbook.change
+    # The runner has none of the Lenovo drivers, so this checks that the binary starts and copes without them.
+    - name: Run
+      run: |
+        blackbook --help
+        blackbook status
+        code=0
+        blackbook doctor || code=$?
+        test "$code" = 1
+        code=0
+        blackbook vrr || code=$?
+        test "$code" = 1  # The runner has no desktop; this only has to say so.
+        blackbook time --label ci --file times.jsonl -- sleep 0.1
+        blackbook time --label ci --file times.jsonl --runs 1 -- sleep 0.2
+        blackbook compare-times ci --file times.jsonl | grep "NOT comparable"
+    # The runner has no power modes, so this checks the units and that an update keeps settings.
+    - name: Background service
+      run: |
+        unit=blackbook-service.service
+        systemd-analyze verify /etc/systemd/system/blackbook-{service,sleep}.service
+        test "$(systemctl is-enabled $unit) $(systemctl is-active $unit)" = "enabled active"
+        blackbook service | grep "running"
+        code=0
+        sudo blackbook auto on || code=$?
+        test "$code" = 1
+        test -z "$(ls /etc/blackbook)"
+        printf '[battery]\nmode=low-power\n[mains]\nmode=performance\n' | sudo tee /etc/blackbook/auto.conf
+        # Killed, it comes back.
+        old=$(systemctl show -P MainPID $unit)
+        sudo kill -9 "$old"
+        for _ in $(seq 40); do
+          new=$(systemctl show -P MainPID $unit)
+          if [ "$new" != 0 ] && [ "$new" != "$old" ] && systemctl is-active $unit; then break; fi
+          sleep 0.5
+        done
+        test "$(systemctl is-active $unit) $(systemctl show -P NRestarts $unit)" = "active 1"
+        sudo ./unpacked/install.sh >/dev/null
+        test "$(systemctl is-enabled $unit) $(systemctl is-active $unit)" = "enabled active"
+        test -f /etc/blackbook/auto.conf
+        # An update respects a service that was turned off.
+        sudo systemctl disable --now $unit
+        sudo ./unpacked/install.sh | grep "stays disabled"
+        test "$(systemctl is-active $unit)" = inactive
+        blackbook service | grep "NOT running"
+        sudo systemctl enable --now $unit
+        journalctl -u $unit --no-pager
+    - name: Open the window
+      run: |
+        code=0
+        # Stops the window and not its display: without a display it can crash, and systemd keeps a dump of that.
+        xvfb-run -a timeout 10 /opt/blackbook/blackbook-app || code=$?
+        test "$code" = 124  # Still open when the time was up.
+    - name: Uninstall
+      run: |
+        sudo /opt/blackbook/uninstall.sh --yes
+        test -z "$(find /opt /usr/local/bin /usr/local/share/applications /usr/share/polkit-1 -maxdepth 2 -iname '*blackbook*')"
+        left=$(sudo find /etc /var/lib /run -iname '*blackbook*')
+        echo "$left"
+        test -z "$left"
+        test "$(systemctl is-active blackbook-service.service)" = inactive
+    - name: Upload package
+      uses: actions/upload-artifact@v4
+      with:
+        name: blackbook-linux-${{ steps.version.outputs.version }}
+        path: build/blackbook-linux-*.tar.gz
+        if-no-files-found: error
+        retention-days: 7
+        compression-level: 0

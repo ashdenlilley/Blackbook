@@ -3,22 +3,9 @@ name: Build
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# Only by hand: it needs the original project's signing key. blackbook-dev.yml builds master and pull requests.
 on:
   workflow_dispatch:
-  push:
-    branches: [ master ]
-    paths-ignore:
-      - '**.md'
-      - 'crowdin.yml'
-      - '.github/workflows/stale.yml'
-      - '.github/workflows/review.yml*'
-  pull_request:
-    branches: [ master, dev ]
-    paths-ignore:
-      - '**.md'
-      - 'crowdin.yml'
-      - '.github/workflows/stale.yml'
-      - '.github/workflows/review.yml*'
 
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}

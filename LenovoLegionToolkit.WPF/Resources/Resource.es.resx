@@ -121,7 +121,7 @@
     <value>Carpetas de aplicaciones</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Revisión</value>
@@ -335,7 +335,7 @@
     <value>Aplicar y cerrar</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Depuración de errores</value>
@@ -428,7 +428,7 @@
     <value>Activar</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit deberá estar ejecutándose para que funcionen las acciones automáticas.</value>
+    <value>Blackbook deberá estar ejecutándose para que funcionen las acciones automáticas.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Ninguna acción definida. Haga clic en "Añadir nueva" para crear una nueva acción.</value>
@@ -1192,7 +1192,7 @@ El cambio de modo puede requerir un reinicio.</value>
     <value>Desmarcar las tasas de actualización que no desea utilizar al usar las teclas Fn+R.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Asegúrese de que la pantalla del portátil está encendida. Lenovo Legion Toolkit no puede cargar las tasas de refresco de una pantalla que no está encendida.</value>
+    <value>Asegúrese de que la pantalla del portátil está encendida. Blackbook no puede cargar las tasas de refresco de una pantalla que no está encendida.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>No se han encontrado tasas de refresco</value>
@@ -1636,7 +1636,7 @@ Si la dGPU no responde del todo, reinicie su portátil.</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>La iluminación dinámica de Windows está habilitada.
-Esta función puede impedir que LLT controle el teclado.
+Esta función puede impedir que Blackbook controle el teclado.
 Haga clic en Sí para deshabilitarla y en No para ignorarla.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1796,7 +1796,7 @@ Haga clic en Sí para deshabilitarla y en No para ignorarla.</value>
     <value>Macro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit deberá estar ejecutándose para que funcionen las macros.</value>
+    <value>Blackbook deberá estar ejecutándose para que funcionen las macros.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Activar</value>
@@ -3309,7 +3309,7 @@ Se recomienda reiniciar después de cambiar esta opción.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Encontrar atajos Fn indefinidos en LLT.</value>
+    <value>Encontrar atajos Fn indefinidos en Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Descubrimiento de Clave</value>
@@ -3501,7 +3501,7 @@ Se recomienda reiniciar después de cambiar esta opción.</value>
     <value>Cambiar al modo personalizado con Fn+Q</value>
   </data>
   <data name="ShowAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Mostrar Lenovo Legion Toolkit</value>
+    <value>Mostrar Blackbook</value>
   </data>
   <data name="ShowAppAutomationStepControl_Title" xml:space="preserve">
     <value>Mostrar aplicación</value>
@@ -3537,7 +3537,7 @@ Se recomienda reiniciar después de cambiar esta opción.</value>
     <value>Descubrimiento de Clave</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Comenzar</value>
@@ -3853,7 +3853,7 @@ El registro de sucesos se activará automáticamente, si decide continuar.</valu
     <value>Tipo de máquina</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit no se ha probado con tu dispositivo.</value>
+    <value>Blackbook no se ha probado con tu dispositivo.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Modelo</value>

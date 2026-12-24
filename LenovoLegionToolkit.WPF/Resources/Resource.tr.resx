@@ -121,7 +121,7 @@
     <value>Uygulama klasörleri</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Yapı</value>
@@ -335,7 +335,7 @@
     <value>Uygula &amp; Kapat</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Hata Ayıklama</value>
@@ -428,7 +428,7 @@
     <value>Etkinleştir</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Otomatik eylemlerin çalışması için Lenovo Legion Toolkit çalışıyor olmalıdır.</value>
+    <value>Otomatik eylemlerin çalışması için Blackbook çalışıyor olmalıdır.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Eylem bulunamadı. Yeni Eylem oluşturmak için "Yeni ekle"yi tıklayın.</value>
@@ -811,7 +811,7 @@ Dizüstü bilgisayar uyurken veya kapalıyken şarj edildiyse bu süre doğru ol
     <value>Kapat</value>
   </data>
   <data name="CloseAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit'i Kapat</value>
+    <value>Blackbook'i Kapat</value>
   </data>
   <data name="CloseAppAutomationStepControl_Title" xml:space="preserve">
     <value>Uygulamayı kapat</value>
@@ -1192,7 +1192,7 @@ Desteğiniz için teşekkür ederiz!</value>
     <value>Fn+R kısayolu kullanıldığında kullanmak istemediğiniz yenileme hızlarını kaldırın.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Dizüstü bilgisayar ekranının açık olduğundan emin olun. Lenovo Legion Toolkit, açık olmayan bir ekran için yenileme hızlarını yükleyemez.</value>
+    <value>Dizüstü bilgisayar ekranının açık olduğundan emin olun. Blackbook, açık olmayan bir ekran için yenileme hızlarını yükleyemez.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Yenileme Hızı bulunamadı</value>
@@ -1634,7 +1634,7 @@ GPU hiç yanıt vermiyorsa, lütfen dizüstü bilgisayarınızı yeniden başlat
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Windows Dinamik aydınlatma etkinleştirildi.
-Bu özellik, LLT'nin klavyeyi kontrol etmesini engelleyebilir.
+Bu özellik, Blackbook'nin klavyeyi kontrol etmesini engelleyebilir.
 Devre dışı bırakmak için Evet'i, yok saymak için Hayır'ı tıklayın.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1794,7 +1794,7 @@ Devre dışı bırakmak için Evet'i, yok saymak için Hayır'ı tıklayın.</va
     <value>Makro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Otomatik makroların çalışması için Lenovo Legion Toolkit çalışıyor olmalıdır.</value>
+    <value>Otomatik makroların çalışması için Blackbook çalışıyor olmalıdır.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Etkinleştir</value>
@@ -3309,7 +3309,7 @@ Bu seçeneği değiştirdikten sonra yeniden başlatma önerilir.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>LLT'de tanımlanmamış Fn kısayol tuşlarını bulun.</value>
+    <value>Blackbook'de tanımlanmamış Fn kısayol tuşlarını bulun.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Klavye Tuş Keşfi</value>
@@ -3327,7 +3327,7 @@ Bu seçeneği değiştirdikten sonra yeniden başlatma önerilir.</value>
     <value>Lenovo Hotkeys is running</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>LLT penceresinin boyutunu kilitleyerek değiştirilmesini önleyin.</value>
+    <value>Blackbook penceresinin boyutunu kilitleyerek değiştirilmesini önleyin.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Pencere Boyutunu Kilitle</value>
@@ -3501,7 +3501,7 @@ Bu seçeneği değiştirdikten sonra yeniden başlatma önerilir.</value>
     <value>Fn+Q ile Özel Moda geçin</value>
   </data>
   <data name="ShowAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit'i Göster</value>
+    <value>Blackbook'i Göster</value>
   </data>
   <data name="ShowAppAutomationStepControl_Title" xml:space="preserve">
     <value>Uygulamayı Göster</value>
@@ -3537,7 +3537,7 @@ Bu seçeneği değiştirdikten sonra yeniden başlatma önerilir.</value>
     <value>Klavye Tuş Keşfi</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Başla</value>
@@ -3853,7 +3853,7 @@ Devam etmeyi seçerseniz, kayıt etme otomatik olarak etkinleştirilecektir.</va
     <value>Cihaz Tipi</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit, cihazınızla test edilmemiştir.</value>
+    <value>Blackbook, cihazınızla test edilmemiştir.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Model</value>

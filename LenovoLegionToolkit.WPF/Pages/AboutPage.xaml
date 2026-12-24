@@ -36,6 +36,11 @@
 
         <TextBlock x:Name="_copyright" Focusable="True" />
         <TextBlock
+            Padding="0,8,0,0"
+            Focusable="True"
+            Text="{x:Static resources:Resource.AboutPage_ModifiedNotice}"
+            TextWrapping="Wrap" />
+        <TextBlock
             x:Name="_translationCredit"
             Padding="0,8,0,0"
             Text="{x:Static resources:Resource.AboutPage_TranslationCredit}" />
@@ -51,11 +56,6 @@
             Content="{x:Static resources:Resource.AboutPage_ProjectWebsiteOnGitHub}"
             Icon="Link24"
             Tag="https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit" />
-        <wpfui:Hyperlink
-            Click="Hyperlink_Click"
-            Content="{x:Static resources:Resource.AboutPage_LatestReleaseOnGitHub}"
-            Icon="Link24"
-            Tag="https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit/releases/latest" />
 
         <TextBlock
             Padding="0,24,0,8"

@@ -1,13 +1,16 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using LenovoLegionToolkit.Lib.Features.Hybrid;
 using LenovoLegionToolkit.Lib.Listeners;
+using LenovoLegionToolkit.Lib.Resources;
 using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.System.Management;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using NvAPIWrapper.GPU;
 using NvAPIWrapper.Native;
 using NvAPIWrapper.Native.Exceptions;
@@ -25,6 +28,10 @@ public class GPUOverclockController
     private readonly LegionSpaceDisabler _legionSpaceDisabler;
     private readonly LegionZoneDisabler _legionZoneDisabler;
     private readonly NativeWindowsMessageListener _nativeWindowsMessageListener;
+    private readonly TuningGuard _tuningGuard;
+
+    // Not re-entrant. Undo and Changed handlers can call back into this class, so both run only after it is released.
+    private readonly SemaphoreSlim _lock = new(1, 1);
 
     public event EventHandler? Changed;
 
@@ -32,13 +39,15 @@ public class GPUOverclockController
         VantageDisabler vantageDisabler,
         LegionSpaceDisabler legionSpaceDisabler,
         LegionZoneDisabler legionZoneDisabler,
-        NativeWindowsMessageListener nativeWindowsMessageListener)
+        NativeWindowsMessageListener nativeWindowsMessageListener,
+        TuningGuard tuningGuard)
     {
         _settings = settings;
         _vantageDisabler = vantageDisabler;
         _legionSpaceDisabler = legionSpaceDisabler;
         _legionZoneDisabler = legionZoneDisabler;
         _nativeWindowsMessageListener = nativeWindowsMessageListener;
+        _tuningGuard = tuningGuard;
         _nativeWindowsMessageListener.Changed += NativeWindowsMessageListenerOnChanged;
     }
 
@@ -81,8 +90,55 @@ public class GPUOverclockController
 
     public (bool, GPUOverclockInfo) GetState() => (_settings.Store.Enabled, _settings.Store.Info);
 
-    public void SaveState(bool enabled, GPUOverclockInfo info)
+    /// <summary>True when the values may be applied without asking the user.</summary>
+    public bool IsKept(GPUOverclockInfo info)
     {
+        var store = _settings.Store;
+        return info == GPUOverclockInfo.Zero || info == store.KeptInfo || (store.Enabled && info == store.Info);
+    }
+
+    /// <summary>Saves values for later without applying them. Does nothing and returns false when the overclock is on.</summary>
+    public Task<bool> SaveWhileOffAsync(GPUOverclockInfo info) => RunLockedAsync(() =>
+    {
+        if (_settings.Store.Enabled)
+            return Task.FromResult(false);
+
+        SaveState(false, info);
+        return Task.FromResult(true);
+    });
+
+    /// <summary>Switches the saved overclock on or off without asking. Saved values that the user never kept are not switched on.</summary>
+    public async Task<bool> SetEnabledAsync(bool enabled)
+    {
+        var isRefused = false;
+
+        var applied = await RunLockedAsync(() =>
+        {
+            var info = _settings.Store.Info;
+            isRefused = enabled && !IsKept(info);
+            if (isRefused)
+                return Task.FromResult(false);
+
+            SaveState(enabled, info);
+            return ApplyCoreAsync(true);
+        }).ConfigureAwait(false);
+
+        if (isRefused)
+        {
+            Log.Instance.Trace($"Overclock not switched on, the saved values were never kept.");
+            _tuningGuard.Notify(Resource.Tuning_GpuNotKept);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return applied;
+    }
+
+    private void SaveState(bool enabled, GPUOverclockInfo info)
+    {
+        // Only kept values are ever switched on. This also covers files written before KeptInfo existed.
+        if (_settings.Store.Enabled)
+            _settings.Store.KeptInfo = _settings.Store.Info;
+
         Log.Instance.Trace($"Saved GPU overclock settings: [enabled={enabled}, info={info}].");
 
         _settings.Store.Enabled = enabled;
@@ -90,42 +146,128 @@ public class GPUOverclockController
         _settings.SynchronizeStore();
     }
 
-    public async Task<bool> ApplyStateAsync(bool force = false)
+    /// <summary>Applies new values and saves them only if the user keeps them. Values that are already active are not asked about.</summary>
+    public async Task<TuningTrialResult> TryStateAsync(GPUOverclockInfo info, Action<TuningTrial> ask)
+    {
+        var (enabled, savedInfo) = GetState();
+        var activeInfo = enabled && !_tuningGuard.IsSkipped(TuningKind.GpuOverclock) ? savedInfo : GPUOverclockInfo.Zero;
+
+        if (info == activeInfo)
+        {
+            var applied = await RunLockedAsync(() =>
+            {
+                SaveState(true, info);
+                return ApplyCoreAsync(false);
+            }).ConfigureAwait(false);
+            Changed?.Invoke(this, EventArgs.Empty);
+            return applied ? TuningTrialResult.Kept : TuningTrialResult.NotApplied;
+        }
+
+        return await _tuningGuard.RunTrialAsync(TuningKind.GpuOverclock, ApplyTrialAsync, ask, KeepTrialAsync, UndoTrialAsync).ConfigureAwait(false);
+
+        async Task<bool> ApplyTrialAsync()
+        {
+            var trial = new Trial(info);
+            var applied = await ApplyAsync(false, trial).ConfigureAwait(false);
+
+            // A refused overclock can still be partly active.
+            if (!applied && trial.IsWritten)
+                await UndoTrialAsync().ConfigureAwait(false);
+
+            return applied;
+        }
+
+        async Task KeepTrialAsync()
+        {
+            await RunLockedAsync(() =>
+            {
+                SaveState(true, info);
+                return Task.FromResult(true);
+            }).ConfigureAwait(false);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private async Task<bool> UndoTrialAsync()
+    {
+        var isCleared = false;
+
+        try
+        {
+            // Skipped values were not active before the trial, so undoing it must not apply them.
+            var isSkipped = _tuningGuard.IsSkipped(TuningKind.GpuOverclock);
+            if (!isSkipped && await ApplyStateAsync(true).ConfigureAwait(false))
+                return true;
+
+            isCleared = await ApplyAsync(false, new Trial(GPUOverclockInfo.Zero)).ConfigureAwait(false);
+            if (isSkipped && isCleared)
+                return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Instance.Trace($"Failed to undo overclock.", ex);
+        }
+
+        _tuningGuard.Notify(isCleared ? Resource.Tuning_GpuUndoFailed : Resource.Tuning_GpuClearFailed);
+        return false;
+    }
+
+    private sealed class Trial(GPUOverclockInfo info)
+    {
+        public GPUOverclockInfo Info { get; } = info;
+        public bool IsWritten { get; set; }
+    }
+
+    public Task<bool> ApplyStateAsync(bool force = false) => ApplyAsync(force);
+
+    private async Task<bool> ApplyAsync(bool force, Trial? trial = null)
+    {
+        var applied = await RunLockedAsync(() => ApplyCoreAsync(force, trial)).ConfigureAwait(false);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return applied;
+    }
+
+    private async Task<bool> RunLockedAsync(Func<Task<bool>> action)
+    {
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await action().ConfigureAwait(false);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private async Task<bool> ApplyCoreAsync(bool force, Trial? trial = null)
     {
         if (await _vantageDisabler.GetStatusAsync().ConfigureAwait(false) == SoftwareStatus.Enabled)
         {
             Log.Instance.Trace($"Can't correctly apply state when Vantage is running.");
-
-            Changed?.Invoke(this, EventArgs.Empty);
             return false;
         }
 
         if (await _legionSpaceDisabler.GetStatusAsync().ConfigureAwait(false) == SoftwareStatus.Enabled)
         {
             Log.Instance.Trace($"Can't correctly apply state when Legion Space is running.");
-
-            Changed?.Invoke(this, EventArgs.Empty);
             return false;
         }
 
         if (await _legionZoneDisabler.GetStatusAsync().ConfigureAwait(false) == SoftwareStatus.Enabled)
         {
             Log.Instance.Trace($"Can't correctly apply state when Legion Zone is running.");
-
-            Changed?.Invoke(this, EventArgs.Empty);
             return false;
         }
 
         if (IoCContainer.Resolve<HybridModeFeature>().ShouldKeepDGPUAsleep())
         {
             Log.Instance.Trace($"dGPU eject is being ensured — skipping overclock apply.");
-
-            Changed?.Invoke(this, EventArgs.Empty);
             return false;
         }
 
-        var enabled = _settings.Store.Enabled;
-        var info = _settings.Store.Info;
+        var enabled = trial is not null || _settings.Store.Enabled;
+        var info = trial?.Info ?? _settings.Store.Info;
 
         if (force)
         {
@@ -138,8 +280,6 @@ public class GPUOverclockController
         if (!enabled)
         {
             Log.Instance.Trace($"Not enabled.");
-
-            Changed?.Invoke(this, EventArgs.Empty);
 
             return false;
         }
@@ -155,12 +295,19 @@ public class GPUOverclockController
             {
                 Log.Instance.Trace($"dGPU not found.");
 
-                Changed?.Invoke(this, EventArgs.Empty);
-
                 return false;
             }
 
+            if (info != GPUOverclockInfo.Zero)
+                _tuningGuard.Arm(TuningKind.GpuOverclock, trial is not null);
+
+            if (trial is not null)
+                trial.IsWritten = true;
+
             var applied = SetOverclockInfo(gpu, info);
+
+            if (applied && info == GPUOverclockInfo.Zero)
+                _tuningGuard.Clear(TuningKind.GpuOverclock, trial is not null);
 
             Log.Instance.Trace($"Applied overclock: {info}, applied: {applied}, current: {GetOverclockInfo(gpu)}.");
 
@@ -177,7 +324,7 @@ public class GPUOverclockController
         }
         catch (Exception ex)
         {
-            if (info == GPUOverclockInfo.Zero)
+            if (info == GPUOverclockInfo.Zero || trial is not null)
             {
                 Log.Instance.Trace($"Failed to apply overclock: {info}, nothing to clear, keeping settings.", ex);
 
@@ -192,16 +339,12 @@ public class GPUOverclockController
 
             return false;
         }
-        finally
-        {
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
     }
 
     public async Task<bool> EnsureOverclockIsAppliedAsync()
     {
         var (enabled, _) = GetState();
-        if (!enabled)
+        if (!enabled || _tuningGuard.IsSkipped(TuningKind.GpuOverclock))
             return false;
 
         await ApplyStateAsync().ConfigureAwait(false);
@@ -211,6 +354,9 @@ public class GPUOverclockController
     private async void NativeWindowsMessageListenerOnChanged(object? sender, NativeWindowsMessageListener.ChangedEventArgs e)
     {
         if (e.Message is not NativeWindowsMessage.DisplayDeviceChanged and not NativeWindowsMessage.MonitorOn)
+            return;
+
+        if (_tuningGuard.IsSkipped(TuningKind.GpuOverclock))
             return;
 
         if (await IsSupportedAsync().ConfigureAwait(false))

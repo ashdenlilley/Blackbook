@@ -39,7 +39,7 @@ public class NotificationsManager
         {
             Log.Instance.Trace($"Notification {notification} received");
 
-            if (_settings.Store.DontShowNotifications)
+            if (_settings.Store.DontShowNotifications && notification.Type != NotificationType.TuningWarning)
             {
                 Log.Instance.Trace($"Notifications are disabled.");
 
@@ -98,6 +98,7 @@ public class NotificationsManager
                 NotificationType.ITSModeCool => _settings.Store.Notifications.ITSMode,
                 NotificationType.ITSModePerformance => _settings.Store.Notifications.ITSMode,
                 NotificationType.ITSModeGeek => _settings.Store.Notifications.ITSMode,
+                NotificationType.TuningWarning => true,
                 _ => throw new ArgumentException(nameof(notification.Type))
             };
 
@@ -157,6 +158,7 @@ public class NotificationsManager
                 NotificationType.ITSModeCool => string.Format("{0}", notification.Args),
                 NotificationType.ITSModePerformance => string.Format("{0}", notification.Args),
                 NotificationType.ITSModeGeek => string.Format("{0}", notification.Args),
+                NotificationType.TuningWarning => string.Format("{0}", notification.Args),
                 _ => throw new ArgumentException(nameof(notification.Type))
             };
 
@@ -204,7 +206,7 @@ public class NotificationsManager
                     ? durOverride
                     : _settings.Store.NotificationDuration);
 
-            var duration = effectiveDuration switch
+            var duration = notification.Type == NotificationType.TuningWarning ? 10000 : effectiveDuration switch
             {
                 NotificationDuration.Short  => notification.Type == NotificationType.RefreshRate ? 2000 : 500,
                 NotificationDuration.Normal => notification.Type == NotificationType.RefreshRate ? 3500 : 1000,
@@ -312,6 +314,7 @@ public class NotificationsManager
         NotificationType.ITSModeCool => SymbolRegular.Gauge24,
         NotificationType.ITSModePerformance => SymbolRegular.Gauge24,
         NotificationType.ITSModeGeek => SymbolRegular.Gauge24,
+        NotificationType.TuningWarning => SymbolRegular.Warning24,
         _ => SymbolRegular.Question24,
     };
 

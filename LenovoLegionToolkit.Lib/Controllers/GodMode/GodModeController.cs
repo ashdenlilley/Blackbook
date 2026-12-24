@@ -13,6 +13,7 @@ using LenovoLegionToolkit.Lib.SoftwareDisabler;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.System.Management;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using NvAPIWrapper.GPU;
 using NvAPIWrapper.Native.Exceptions;
 
@@ -22,7 +23,8 @@ public class GodModeController(
     GodModeSettings settings,
     VantageDisabler vantageDisabler,
     LegionZoneDisabler legionZoneDisabler,
-    LegionSpaceDisabler legionSpaceDisabler)
+    LegionSpaceDisabler legionSpaceDisabler,
+    TuningGuard tuningGuard)
     : IGodModeController
 {
     private const uint CAPABILITY_ID_MASK = 0xFFFF00FF;
@@ -31,6 +33,7 @@ public class GodModeController(
     public event EventHandler<Guid>? PresetChanged;
 
     private readonly SemaphoreSlim _applyLock = new(1, 1);
+    private readonly SemaphoreSlim _fallBackLock = new(1, 1);
     private GodModePlatformConfiguration? _config;
     private MachineInformation? _mi;
     private bool _hasCapabilityErrors;
@@ -92,21 +95,32 @@ public class GodModeController(
         return Task.FromResult(name);
     }
 
-    public async Task<(Guid, GodModeSettings.GodModeSettingsStore.Preset)> GetActivePresetAsync()
+    public bool HasSavedPreset() => IsValidStore(settings.Store);
+
+    private async Task<(Guid, GodModeSettings.GodModeSettingsStore.Preset)> GetOrCreateActivePresetAsync()
     {
         if (!IsValidStore(settings.Store))
         {
             Log.Instance.Trace($"Invalid store, generating default one.");
             var state = await GetStateAsync().ConfigureAwait(false);
             await SetStateAsync(state).ConfigureAwait(false);
+
+            // The first state holds raw firmware readings; loading it back moves them into the allowed ranges.
+            state = await GetStateAsync().ConfigureAwait(false);
+            await SetStateAsync(state).ConfigureAwait(false);
         }
 
+        return await GetActivePresetAsync().ConfigureAwait(false);
+    }
+
+    public Task<(Guid, GodModeSettings.GodModeSettingsStore.Preset)> GetActivePresetAsync()
+    {
         var activePresetId = settings.Store.ActivePresetId;
         var presets = settings.Store.Presets;
 
         if (presets.TryGetValue(activePresetId, out var activePreset))
         {
-            return (activePresetId, activePreset);
+            return Task.FromResult((activePresetId, activePreset));
         }
 
         throw new InvalidOperationException($"Preset with ID {activePresetId} not found");
@@ -149,7 +163,16 @@ public class GodModeController(
     {
         Log.Instance.Trace($"Setting state...");
 
-        var activePresetId = state.ActivePresetId;
+        settings.Store.ActivePresetId = state.ActivePresetId;
+        settings.Store.Presets = ToStorePresets(state);
+        settings.SynchronizeStore();
+
+        Log.Instance.Trace($"State saved.");
+        return Task.CompletedTask;
+    }
+
+    private static Dictionary<Guid, GodModeSettings.GodModeSettingsStore.Preset> ToStorePresets(GodModeState state)
+    {
         var presets = new Dictionary<Guid, GodModeSettings.GodModeSettingsStore.Preset>();
 
         foreach (var (id, preset) in state.Presets)
@@ -183,13 +206,39 @@ public class GodModeController(
             });
         }
 
-        settings.Store.ActivePresetId = activePresetId;
-        settings.Store.Presets = presets;
-        settings.SynchronizeStore();
-
-        Log.Instance.Trace($"State saved.");
-        return Task.CompletedTask;
+        return presets;
     }
+
+    /// <summary>True when the active preset would write nothing to the hardware that is not already in a saved preset.</summary>
+    public bool HasSavedValues(GodModeState state)
+    {
+        var values = GetTuningValues(ToStorePresets(state)[state.ActivePresetId]);
+        return settings.Store.Presets.Values.Any(p => GetTuningValues(p).SequenceEqual(values));
+    }
+
+    private static object?[] GetTuningValues(GodModeSettings.GodModeSettingsStore.Preset preset) =>
+    [
+        preset.CPULongTermPowerLimit?.Value,
+        preset.CPUShortTermPowerLimit?.Value,
+        preset.CPUPeakPowerLimit?.Value,
+        preset.CPUCrossLoadingPowerLimit?.Value,
+        preset.CPUPL2Tau?.Value,
+        preset.APUsPPTPowerLimit?.Value,
+        preset.CPUTemperatureLimit?.Value,
+        preset.GPUPowerBoost?.Value,
+        preset.GPUConfigurableTGP?.Value,
+        preset.GPUTemperatureLimit?.Value,
+        preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline?.Value,
+        preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaselineNVAPI?.Value,
+        preset.GPUToCPUDynamicBoost?.Value,
+        preset.FanTable,
+        preset.FanFullSpeed ?? false,
+        preset.PrecisionBoostOverdriveScaler?.Value,
+        preset.PrecisionBoostOverdriveBoostFrequency?.Value,
+        preset.AllCoreCurveOptimizer?.Value,
+        preset.EnableAllCoreCurveOptimizer ?? false,
+        preset.EnableOverclocking ?? false
+    ];
 
     #endregion
 
@@ -198,19 +247,38 @@ public class GodModeController(
     public async Task ApplyStateAsync()
         => await ApplyStateWithResultAsync().ConfigureAwait(false);
 
-    public async Task<(bool Applied, SoftwareStatuses Software)> ApplyStateWithResultAsync(GodModeState? state = null)
+    /// <param name="trialState">Applied without being saved. When null, the saved state is applied.</param>
+    public async Task<(bool Applied, SoftwareStatuses Software)> ApplyStateWithResultAsync(GodModeState? trialState = null)
     {
         await _applyLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (state.HasValue)
-                await SetStateAsync(state.Value).ConfigureAwait(false);
+            (Guid Id, GodModeSettings.GodModeSettingsStore.Preset Preset)? trial = trialState is { } state
+                ? (state.ActivePresetId, ToStorePresets(state)[state.ActivePresetId])
+                : null;
 
             var config = await GetConfigAsync().ConfigureAwait(false);
             var statuses = await GetSoftwareStatusesAsync().ConfigureAwait(false);
-            var applied = config.Platform == GodModePlatform.LegacyLegion
-                ? await ApplyStateLegacyAsync(statuses).ConfigureAwait(false)
-                : await ApplyStateDataDrivenAsync(config, statuses).ConfigureAwait(false);
+            bool applied;
+
+            try
+            {
+                applied = config.Platform == GodModePlatform.LegacyLegion
+                    ? await ApplyStateLegacyAsync(statuses, trial).ConfigureAwait(false)
+                    : await ApplyStateDataDrivenAsync(config, statuses, trial).ConfigureAwait(false);
+
+                if (applied && trial.HasValue)
+                    await IoCContainer.Resolve<PowerModeFeature>().EnsureCorrectWindowsPowerSettingsAreSetAsync(trial.Value.Preset, true, statuses.Vantage).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.Trace($"Apply failed, falling back to {PowerModeState.Balance}.", ex);
+                FallBackToBalance();
+                throw;
+            }
+
+            if (applied && !trial.HasValue)
+                await RaisePresetChanged(settings.Store.ActivePresetId, statuses.Vantage).ConfigureAwait(false);
 
             return (applied, statuses);
         }
@@ -220,7 +288,41 @@ public class GodModeController(
         }
     }
 
-    private async Task<bool> ApplyStateLegacyAsync(SoftwareStatuses statuses)
+    public async Task KeepTrialStateAsync(GodModeState state)
+    {
+        await SetStateAsync(state).ConfigureAwait(false);
+        PresetChanged?.Invoke(this, state.ActivePresetId);
+    }
+
+    // Not awaited: the caller may hold the lock in PowerModeListener that this mode switch also needs.
+    public void FallBackToBalance(string? reason = null) => _ = Task.Run(async () =>
+    {
+        var message = reason ?? Resource.Tuning_Failed;
+
+        // A failed undo can ask for this twice. The second call must find Custom mode already left.
+        await _fallBackLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var feature = IoCContainer.Resolve<PowerModeFeature>();
+            if (await feature.GetStateAsync().ConfigureAwait(false) != PowerModeState.GodMode)
+                return;
+
+            await feature.SetStateAsync(PowerModeState.Balance).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Instance.Trace($"Failed to fall back to {PowerModeState.Balance}.", ex);
+            message = Resource.Tuning_FallbackFailed;
+        }
+        finally
+        {
+            _fallBackLock.Release();
+        }
+
+        tuningGuard.Notify(message);
+    });
+
+    private async Task<bool> ApplyStateLegacyAsync(SoftwareStatuses statuses, (Guid, GodModeSettings.GodModeSettingsStore.Preset)? trial)
     {
         if (statuses.LegionZone == SoftwareStatus.Enabled)
         {
@@ -230,7 +332,7 @@ public class GodModeController(
 
         Log.Instance.Trace($"Applying state...");
 
-        var (presetId, preset) = await GetActivePresetAsync().ConfigureAwait(false);
+        var (presetId, preset) = trial ?? await GetOrCreateActivePresetAsync().ConfigureAwait(false);
         var fanTable = preset.FanTable ?? await GetDefaultFanTableAsync().ConfigureAwait(false);
         var fanFullSpeed = preset.FanFullSpeed ?? false;
 
@@ -251,6 +353,8 @@ public class GodModeController(
             ("gpuTemperatureLimit", preset.GPUTemperatureLimit, v => WMI.LenovoGpuMethod.GPUSetTemperatureLimitAsync(v)),
         };
 
+        tuningGuard.Arm(TuningKind.CustomMode, trial.HasValue);
+
         foreach (var (name, value, set) in cpuSettings)
         {
             await TryApplyAsync(name, value, set, rethrow: true).ConfigureAwait(false);
@@ -263,7 +367,6 @@ public class GodModeController(
 
         await ApplyFanLegacyAsync(fanTable, fanFullSpeed).ConfigureAwait(false);
 
-        await RaisePresetChanged(presetId, statuses.Vantage).ConfigureAwait(false);
         Log.Instance.Trace($"State applied. [name={preset.Name}, id={presetId}]");
         return true;
     }
@@ -333,7 +436,7 @@ public class GodModeController(
         }
     }
 
-    private async Task<bool> ApplyStateDataDrivenAsync(GodModePlatformConfiguration config, SoftwareStatuses statuses)
+    private async Task<bool> ApplyStateDataDrivenAsync(GodModePlatformConfiguration config, SoftwareStatuses statuses, (Guid, GodModeSettings.GodModeSettingsStore.Preset)? trial)
     {
         var mi = await GetMachineInformationAsync().ConfigureAwait(false);
 
@@ -365,7 +468,8 @@ public class GodModeController(
 
         Log.Instance.Trace($"Applying state...");
 
-        var (presetId, preset) = await GetActivePresetAsync().ConfigureAwait(false);
+        var (presetId, preset) = trial ?? await GetOrCreateActivePresetAsync().ConfigureAwait(false);
+        await EnsurePresetIsWithinRangesAsync(config, preset).ConfigureAwait(false);
 
         var defaultPresets = await GetDefaultsInOtherPowerModesAsync().ConfigureAwait(false);
         var defaultPerformancePreset = mi.Properties.SupportsExtremeMode
@@ -379,6 +483,8 @@ public class GodModeController(
 
         var fanTable = preset.FanTable ?? await GetDefaultFanTableAsync().ConfigureAwait(false);
         var fanFullSpeed = preset.FanFullSpeed ?? false;
+
+        tuningGuard.Arm(TuningKind.CustomMode, trial.HasValue);
 
         foreach (var cap in config.Capabilities)
         {
@@ -436,9 +542,86 @@ public class GodModeController(
             await ApplyOcIfNeededAsync(preset).ConfigureAwait(false);
         }
 
-        await RaisePresetChanged(presetId, vantageStatus).ConfigureAwait(false);
         Log.Instance.Trace($"State applied. [name={preset.Name}, id={presetId}]");
         return true;
+    }
+
+    private async Task EnsurePresetIsWithinRangesAsync(GodModePlatformConfiguration config, GodModeSettings.GodModeSettingsStore.Preset preset)
+    {
+        var ranges = await GetFirmwareRangesAsync(config).ConfigureAwait(false);
+
+        foreach (var cap in config.Capabilities)
+        {
+            // Stored as a toggle, so there is no number to check.
+            if (cap.PropertyName == nameof(GodModePreset.FanFullSpeed))
+                continue;
+
+            if (GetStepperValueForStorePreset(preset, cap.PropertyName) is not { } stepperValue)
+                continue;
+
+            if (!ranges.TryGetValue(cap.RawId, out var range))
+            {
+                Log.Instance.Trace($"Firmware range unknown, value not checked. [setting={cap.PropertyName}, value={stepperValue.Value}]");
+                continue;
+            }
+
+            // Offsets are how the user deliberately goes past the firmware range; the settings window skips them for this one.
+            if (cap.PropertyName != nameof(GodModePreset.GPUToCPUDynamicBoost))
+                range = range.WithOffsets(preset.MinValueOffset ?? 0, preset.MaxValueOffset ?? 0);
+
+            // Mirrors GodModeSettingsWindow, which raises the limit when the largest offset is set and PCF can apply it.
+            if (cap.PropertyName == nameof(GodModePreset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline) && preset.MaxValueOffset >= byte.MaxValue && IsPcfAvailable())
+                range = range with { Max = Math.Max(range.Max, GodModePlatformConfiguration.MaxPowerTargetOffset) };
+
+            EnsureWithinRange(cap.PropertyName, stepperValue.Value, range);
+        }
+
+        if (config.Platform == GodModePlatform.Legion && preset.EnableOverclocking == true)
+        {
+            var (_, pboFreq, coreCurve) = CreateAmdOcDefaults(true);
+
+            if (preset.PrecisionBoostOverdriveBoostFrequency is { } storedPboFreq && pboFreq is { } pboFreqRange)
+                EnsureWithinRange(nameof(GodModePreset.PrecisionBoostOverdriveBoostFrequency), storedPboFreq.Value, ToTuningRange(pboFreqRange));
+            if (preset.AllCoreCurveOptimizer is { } storedCoreCurve && preset.EnableAllCoreCurveOptimizer == true && coreCurve is { } coreCurveRange)
+                EnsureWithinRange(nameof(GodModePreset.AllCoreCurveOptimizer), storedCoreCurve.Value, ToTuningRange(coreCurveRange));
+        }
+    }
+
+    private static void EnsureWithinRange(string name, int value, TuningRange range)
+    {
+        var check = range.Check(value);
+
+        if (check is TuningCheck.UnknownRange)
+            Log.Instance.Trace($"Firmware range unknown, value not checked. [setting={name}, value={value}, range={range}]");
+        else if (check is not TuningCheck.Valid)
+            throw new InvalidOperationException(string.Format(Resource.Tuning_ValueRefused, name, value, range));
+    }
+
+    private static TuningRange ToTuningRange(StepperValue value) => new(value.Min, value.Max, value.Step, value.Steps, value.DefaultValue);
+
+    private static async Task<Dictionary<uint, TuningRange>> GetFirmwareRangesAsync(GodModePlatformConfiguration config)
+    {
+        var ranges = config.Capabilities
+            .Where(c => !config.UseCapabilityDataForDefaults || IsNvApiCapability(c))
+            .ToDictionary(c => c.RawId, c => new TuningRange(c.Min, c.Max, c.Step, c.Steps, c.DefaultValue));
+
+        if (!config.UseCapabilityDataForDefaults)
+            return ranges;
+
+        try
+        {
+            var capabilityData = await WMI.LenovoCapabilityData01.ReadAsync().ConfigureAwait(false);
+            var steps = (await WMI.LenovoDiscreteData.ReadAsync().ConfigureAwait(false)).ToLookup(d => (uint)d.Id, d => d.Value);
+
+            foreach (var c in capabilityData)
+                ranges[(uint)c.Id] = new TuningRange(c.Min, c.Max, c.Step, steps[(uint)c.Id].ToArray(), c.DefaultValue);
+        }
+        catch (Exception ex)
+        {
+            Log.Instance.Trace($"Failed to read firmware ranges.", ex);
+        }
+
+        return ranges;
     }
 
     private async Task ApplyFanSettingsAsync(GodModePlatformConfiguration config, FanTable fanTable, bool fanFullSpeed)
@@ -481,7 +664,8 @@ public class GodModeController(
                     fanTable = await GetDefaultFanTableAsync().ConfigureAwait(false);
                 }
 
-                await SetFanTableWithVerifyAsync(fanTable).ConfigureAwait(false);
+                if (!await SetFanTableWithVerifyAsync(fanTable).ConfigureAwait(false))
+                    throw new InvalidOperationException(Resource.Tuning_FanTableFailed);
             }
             catch (Exception ex)
             {
@@ -818,6 +1002,9 @@ public class GodModeController(
             Log.Instance.Trace($"God Mode not supported. Skipping restoring defaults for {state}...");
             return;
         }
+
+        // Called once the mode has switched, so the firmware no longer uses the Custom mode values.
+        tuningGuard.Clear(TuningKind.CustomMode);
 
         var config = await GetConfigAsync().ConfigureAwait(false);
 

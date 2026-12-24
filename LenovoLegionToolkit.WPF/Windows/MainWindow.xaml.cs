@@ -425,9 +425,8 @@ public partial class MainWindow
 
     private void UpdateSupportIndicator()
     {
-        _supportIndicator.Visibility = !_applicationSettings.Store.SupportIndicatorDismissed
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        // Blackbook: never shown. It opens upstream's donate page, which is not in the navigation.
+        _supportIndicator.Visibility = Visibility.Collapsed;
     }
 
     private void SupportIndicator_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => OpenDonatePage();

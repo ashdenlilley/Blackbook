@@ -121,7 +121,7 @@
     <value>Složka aplikací</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Sestavení</value>
@@ -335,7 +335,7 @@
     <value>Použít a zavřít</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Ladění</value>
@@ -428,7 +428,7 @@
     <value>Povolit</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit musí být zapnut, aby fungovaly automatické akce.</value>
+    <value>Blackbook musí být zapnut, aby fungovaly automatické akce.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Nejsou definovány žádné akce. Kliknutím na „Přidat novou“ vytvoříte novou akci.</value>
@@ -811,7 +811,7 @@ Tento čas nemusí být přesný, pokud byl notebook nabíjen ve spánku nebo ve
     <value>Zavřít</value>
   </data>
   <data name="CloseAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Zavřít Lenovo Legion Toolkit</value>
+    <value>Zavřít Blackbook</value>
   </data>
   <data name="CloseAppAutomationStepControl_Title" xml:space="preserve">
     <value>Zavřít aplikaci</value>
@@ -1192,7 +1192,7 @@ Děkujeme za vaši podporu!</value>
     <value>Zaškrtni obnovovací frekvence, které chceš používat při použití zkratky Fn+R.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Ujisti se, že je zapnutý displej notebooku. Lenovo Legion Toolkit nemůže načíst obnovovací frekvence pro displej, který není zapnutý.</value>
+    <value>Ujisti se, že je zapnutý displej notebooku. Blackbook nemůže načíst obnovovací frekvence pro displej, který není zapnutý.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Nebyly nalezeny žádné obnovovací frekvence</value>
@@ -1634,7 +1634,7 @@ Pokud dGPU vůbec nereaguje, prosím restartujte svůj notebook.</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Windows Dynamic lighting is enabled.
-This feature may prevent LLT to control the keyboard.
+This feature may prevent Blackbook to control the keyboard.
 Click Anes to disable and No to ignore.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1794,7 +1794,7 @@ Click Anes to disable and No to ignore.</value>
     <value>Makro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit musí běžet, aby makra fungovala.</value>
+    <value>Blackbook musí běžet, aby makra fungovala.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Povolit</value>
@@ -3308,7 +3308,7 @@ Po změně této volby je doporučen restart.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Najděte nedefinované zkratky Fn ve LLT.</value>
+    <value>Najděte nedefinované zkratky Fn ve Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Klíčové objevování</value>
@@ -3326,7 +3326,7 @@ Po změně této volby je doporučen restart.</value>
     <value>Lenovo Hotkeys is running</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Uzamknout velikost okna LLT aby se zabránilo změně okna něčím jiným.</value>
+    <value>Uzamknout velikost okna Blackbook aby se zabránilo změně okna něčím jiným.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Uzamknout velikost okna</value>
@@ -3536,7 +3536,7 @@ Po změně této volby je doporučen restart.</value>
     <value>Klíčové objevování</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Začít</value>
@@ -3852,7 +3852,7 @@ Pokud se rozhodneš pokračovat, protokolování bude automaticky povoleno.</val
     <value>Typ zařízení</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit nebyl testován na vašem zařízení.</value>
+    <value>Blackbook nebyl testován na vašem zařízení.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Model</value>

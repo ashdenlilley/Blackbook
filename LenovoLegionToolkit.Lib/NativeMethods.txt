@@ -167,6 +167,13 @@ AdjustTokenPrivileges
 GetCurrentProcess
 LookupPrivilegeValue
 OpenProcessToken
+CloseHandle
+CreateProcessWithToken
+DuplicateTokenEx
+GetExitCodeProcess
+GetTokenInformation
+SearchPath
+TOKEN_ELEVATION
 
 RegisterDeviceNotification
 UnregisterDeviceNotification

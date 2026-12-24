@@ -41,7 +41,8 @@ public class UpdateChecker
     private Update[] _updates = [];
     public UpdateFromServer? UpdateFromServer;
 
-    public bool Disable { get; set; }
+    // Blackbook: off by default, so losing the assignment in App.xaml.cs cannot turn updates back on.
+    public bool Disable { get; set; } = true;
     public UpdateCheckStatus Status { get; set; }
 
     public UpdateChecker(HttpClientFactory httpClientFactory)
@@ -223,6 +224,10 @@ public class UpdateChecker
 
     public async Task<string> DownloadLatestUpdateAsync(IProgress<float>? progress = null, CancellationToken cancellationToken = default)
     {
+        // Blackbook: never fetch an upstream installer, even if a caller gets here.
+        if (Disable)
+            throw new InvalidOperationException("Updates are disabled.");
+
         using (await _updateSemaphore.LockAsync(cancellationToken).ConfigureAwait(false))
         {
             var tempPath = Path.Combine(Folders.Temp, $"LenovoLegionToolkitSetup_{Guid.NewGuid()}.exe");

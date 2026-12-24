@@ -121,7 +121,7 @@
     <value>Pasta de aplicativos</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Ferramentas da Legião de Lenovo</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Compilação</value>
@@ -335,7 +335,7 @@
     <value>Aplicar e Fechar</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Depuração</value>
@@ -428,7 +428,7 @@
     <value>Habilitar</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>O Lenovo Legion Toolkit deve estar sendo executado para rodar tarefas automatizadas.</value>
+    <value>O Blackbook deve estar sendo executado para rodar tarefas automatizadas.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Sem ações definidas. Clique em "Adicionar nova" para criar uma ação.</value>
@@ -1192,7 +1192,7 @@ Obrigado por seu apoio!</value>
     <value>Desmarque as atualizações de tela que você não deseja utilizar ao pressionar o atalho Fn+R.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Verifique se a tela do notebook está ligada. O Lenovo Legion Toolkit não pode carregar taxas de atualização para uma tela que não está ligada.</value>
+    <value>Verifique se a tela do notebook está ligada. O Blackbook não pode carregar taxas de atualização para uma tela que não está ligada.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Taxas de atualizações não encontradas</value>
@@ -1633,7 +1633,7 @@ Sério, cuidado com essa opção!</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>A iluminação dinâmica do Windows está ativada.
-Esse recurso pode impedir LLT para controlar o teclado.
+Esse recurso pode impedir Blackbook para controlar o teclado.
 Clique em Sim para desativar e Não para ignorar.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1793,7 +1793,7 @@ Clique em Sim para desativar e Não para ignorar.</value>
     <value>Macro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>O Lenovo Legion Toolkit deve estar sendo executado para rodar tarefas automatizadas.</value>
+    <value>O Blackbook deve estar sendo executado para rodar tarefas automatizadas.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Habilitar</value>
@@ -3308,7 +3308,7 @@ Uma reinicialização é recomendada após alterar esta opção.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Encontrar atalhos Fn indefinidos no LLT.</value>
+    <value>Encontrar atalhos Fn indefinidos no Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Descoberta de Teclas</value>
@@ -3536,7 +3536,7 @@ Uma reinicialização é recomendada após alterar esta opção.</value>
     <value>Detecção de Teclas</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Iniciar</value>
@@ -3852,7 +3852,7 @@ O registro será ativado automaticamente, se você optar por continuar.</value>
     <value>Tipo de máquina</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>O Lenovo Legion Toolkit não foi testado com seu dispositivo.</value>
+    <value>O Blackbook não foi testado com seu dispositivo.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Modelo</value>

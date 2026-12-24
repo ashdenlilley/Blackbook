@@ -33,6 +33,7 @@ using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using LenovoLegionToolkit.WPF.CLI;
 using LenovoLegionToolkit.WPF.Controls.Custom;
 using LenovoLegionToolkit.WPF.Extensions;
@@ -79,6 +80,7 @@ public partial class App
     private Mutex? _singleInstanceMutex;
     private EventWaitHandle? _singleInstanceWaitHandle;
     private bool _showPawnIONotify;
+    private TuningGuard? _tuningGuard;
 
     private readonly List<Task> _deferredInitTasks = [];
 
@@ -102,7 +104,7 @@ public partial class App
 
             await InitializeSettingsAndCompatibilityAsync();
             await InitializeHardwareAndFeaturesAsync();
-            IoCContainer.Resolve<ExtensionManager>().Load();
+            // Blackbook: plugins are not loaded. This process is elevated and the plugin folder is writable without elevation.
             var deferredInitTask = StartBackgroundServicesAsync();
             await InitializeUIAsync();
             await deferredInitTask;
@@ -117,6 +119,11 @@ public partial class App
                 InitOsd();
                 InitAppMessages();
                 LogIdentityStatus();
+
+                if (_tuningGuard?.LastNotification is { } tuningNotification)
+                {
+                    MessagingCenter.Publish(new NotificationMessage(NotificationType.TuningWarning, tuningNotification));
+                }
 
                 if (AppFlags.Instance.Debug)
                 {
@@ -228,6 +235,8 @@ public partial class App
         }
 
         Log.Instance.Trace($"Starting... [version={Assembly.GetEntryAssembly()?.GetName().Version}, build={Assembly.GetEntryAssembly()?.GetBuildDateTimeString()}, os={Environment.OSVersion}, dotnet={Environment.Version}]");
+
+        _tuningGuard = IoCContainer.Resolve<TuningGuard>();
 
         var totalSw = Stopwatch.StartNew();
 
@@ -359,7 +368,8 @@ public partial class App
         IoCContainer.Resolve<PortsBacklightFeature>().ForceDisable = AppFlags.Instance.ForceDisableLenovoLighting;
         IoCContainer.Resolve<IGPUModeFeature>().ExperimentalGPUWorkingMode = AppFlags.Instance.ExperimentalGPUWorkingMode;
         IoCContainer.Resolve<DGPUNotify>().ExperimentalGPUWorkingMode = AppFlags.Instance.ExperimentalGPUWorkingMode;
-        IoCContainer.Resolve<UpdateChecker>().Disable = AppFlags.Instance.DisableUpdateChecker;
+        // Blackbook: always off. The updater installs upstream's signed build, which would replace this fork.
+        IoCContainer.Resolve<UpdateChecker>().Disable = true;
     }
 
     private void HandleCriticalStartupError(Exception ex)
@@ -382,7 +392,7 @@ public partial class App
         {
             try
             {
-                MessageBox.Show(errorMsg, "Lenovo Legion Toolkit - Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(errorMsg, "Blackbook - Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch { /* Ignore */ }
         }
@@ -392,11 +402,14 @@ public partial class App
 
     private void Application_Exit(object sender, ExitEventArgs e)
     {
+        _tuningGuard?.ClearAll();
         _singleInstanceMutex?.Close();
     }
 
     public async Task ShutdownAsync()
     {
+        await SafeExecuteAsync<TuningGuard>(g => g.EndTrialAsync());
+
         await SafeExecuteAsync<AIController>(c => c.StopAsync());
 
         await SafeExecuteAsync<RGBKeyboardBacklightController>(async c =>
@@ -449,6 +462,7 @@ public partial class App
             var reason = e.ReasonSessionEnding == ReasonSessionEnding.Logoff ? "Logoff" : "Shutdown";
             Log.Instance.Trace($"System SessionEnding triggered. Reason: {reason}");
 
+            _tuningGuard?.ClearAll();
             ExecuteShutdownLogic();
         }
         catch (Exception ex)
@@ -972,7 +986,7 @@ public partial class App
     {
         var feature = IoCContainer.Resolve<AmdOverclockingController>();
 
-        if (feature.IsActive() && !feature.DoNotApply && feature.IsSupported())
+        if (feature.IsActive() && !feature.DoNotApply && feature.IsSupported() && !IoCContainer.Resolve<TuningGuard>().IsSkipped(TuningKind.CustomMode))
         {
             await feature.ApplyInternalProfileAsync().ConfigureAwait(false);
         }

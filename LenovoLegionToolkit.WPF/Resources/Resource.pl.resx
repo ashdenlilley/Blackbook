@@ -121,7 +121,7 @@
     <value>Foldery aplikacji</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Zestaw narzędzi Legion Lenovo</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Build</value>
@@ -335,7 +335,7 @@
     <value>Zastosuj i zamknij</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Debugowanie</value>
@@ -428,7 +428,7 @@
     <value>Włącz</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Akcje będą działać, tylko gdy Lenovo Legion Toolkit jest uruchomiony.</value>
+    <value>Akcje będą działać, tylko gdy Blackbook jest uruchomiony.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Nie zdefiniowano żadnych akcji. Kliknij "dodaj nową", aby utworzyć nową akcję.</value>
@@ -1192,7 +1192,7 @@ Dziękujemy za wsparcie!</value>
     <value>Odznaczone częstotliwości odświeżania nie będą mogły być zmieniane skrótem klawiszowym Fn+R.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Upewnij się, że ekran laptopa jest włączony. Lenovo Legion Toolkit nie może załadować częstotliwości odświeżania dla ekranu, który jest wyłączony.</value>
+    <value>Upewnij się, że ekran laptopa jest włączony. Blackbook nie może załadować częstotliwości odświeżania dla ekranu, który jest wyłączony.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Nie znaleziono żadnych częstotliwości odświeżania</value>
@@ -1635,7 +1635,7 @@ Jeśli dedykowana karta graficzna nie odpowiada, uruchom laptop ponownie.</value
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Dynamiczne oświetlenie Windows jest włączone.
-Ta funkcja może uniemożliwić LLT kontrolowanie klawiatury.
+Ta funkcja może uniemożliwić Blackbook kontrolowanie klawiatury.
 Kliknij Tak, aby wyłączyć i nie ignorować.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1795,7 +1795,7 @@ Kliknij Tak, aby wyłączyć i nie ignorować.</value>
     <value>Makro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Aby makra działały, Lenovo Legion Toolkit musi być włączony w tle.</value>
+    <value>Aby makra działały, Blackbook musi być włączony w tle.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Włącz</value>
@@ -3310,7 +3310,7 @@ Po zmianie tego ustawienia zalecane jest ponowne uruchomienie.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Znajdź niezdefiniowane skróty Fn w LLT.</value>
+    <value>Znajdź niezdefiniowane skróty Fn w Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Odkrycie klucza</value>
@@ -3328,7 +3328,7 @@ Po zmianie tego ustawienia zalecane jest ponowne uruchomienie.</value>
     <value>Lenovo Hotkeys is running</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Lock LLT's window size. To prevent something change it.</value>
+    <value>Lock Blackbook's window size. To prevent something change it.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Rozmiar okna blokady</value>
@@ -3538,7 +3538,7 @@ Po zmianie tego ustawienia zalecane jest ponowne uruchomienie.</value>
     <value>Odkrycie klucza</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Rozpocznij</value>
@@ -3854,7 +3854,7 @@ Jeśli zdecydujesz się kontynuować, logowanie zostanie włączone automatyczni
     <value>Typ maszyny</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit nie został sprawdzony dla tego urządzenia.</value>
+    <value>Blackbook nie został sprawdzony dla tego urządzenia.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Model</value>

@@ -121,7 +121,7 @@
     <value>Application Folders</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Build</value>
@@ -137,6 +137,9 @@
   </data>
   <data name="AboutPage_Log" xml:space="preserve">
     <value>Log</value>
+  </data>
+  <data name="AboutPage_ModifiedNotice" xml:space="preserve">
+    <value>Modified from Lenovo Legion Toolkit, December 2026. GPL-3.0.</value>
   </data>
   <data name="AboutPage_ProjectWebsiteOnGitHub" xml:space="preserve">
     <value>Project website on GitHub</value>
@@ -335,7 +338,7 @@
     <value>Apply &amp; Close</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Debugging</value>
@@ -428,7 +431,7 @@
     <value>Enable</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit must be running for automatic actions to work.</value>
+    <value>Blackbook must be running for automatic actions to work.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>No Actions defined. Click "Add new" to create new Action.</value>
@@ -811,7 +814,7 @@ This time might not be accurate, if laptop was charged when sleeping or off.</va
     <value>Close</value>
   </data>
   <data name="CloseAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Close the Lenovo Legion Toolkit</value>
+    <value>Close Blackbook</value>
   </data>
   <data name="CloseAppAutomationStepControl_Title" xml:space="preserve">
     <value>Close App</value>
@@ -1192,7 +1195,7 @@ Thank you for your support!</value>
     <value>Uncheck refresh rates that you do not want to use when Fn+R shortcut is used.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Make sure that laptop display is on. Lenovo Legion Toolkit can't load refresh rates for a display that is not on.</value>
+    <value>Make sure that laptop display is on. Blackbook can't load refresh rates for a display that is not on.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>No Refresh Rates found</value>
@@ -1628,9 +1631,30 @@ If dGPU does not respond at all, please restart your laptop.</value>
   <data name="ITSModeControl_Title" xml:space="preserve">
     <value>ITS Mode</value>
   </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="KeepTuningWindow_Message" xml:space="preserve">
+    <value>The new settings are active but not saved yet. Keep them only if the laptop runs normally. Without an answer, Blackbook undoes them in {0} s.</value>
+  </data>
+  <data name="KeepTuningWindow_NotApplied_Message" xml:space="preserve">
+    <value>The settings could not be applied to the GPU. Nothing was saved.</value>
+  </data>
+  <data name="KeepTuningWindow_Title" xml:space="preserve">
+    <value>Keep the new settings?</value>
+  </data>
+  <data name="KeepTuningWindow_UndoFailed_Message" xml:space="preserve">
+    <value>The new settings were not saved, but the previous settings could not be restored.</value>
+  </data>
+  <data name="KeepTuningWindow_Undone_Message" xml:space="preserve">
+    <value>The new settings were not saved. The previous settings are active again.</value>
+  </data>
+  <data name="KeepTuningWindow_Undone_Title" xml:space="preserve">
+    <value>New settings undone</value>
+  </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>Windows Dynamic lighting is enabled.
-This feature might prevent LLT to control the keyboard.
+This feature might prevent Blackbook to control the keyboard.
 Click Yes to disable and No to ignore.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1790,7 +1814,7 @@ Click Yes to disable and No to ignore.</value>
     <value>Macro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit must be running for macros to work.</value>
+    <value>Blackbook must be running for macros to work.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Enable</value>
@@ -2377,6 +2401,12 @@ Click No to disable Hardware Sensor feature.</value>
   <data name="OverclockDiscreteGPUSettingsWindow_Overclocking" xml:space="preserve">
     <value>Overclocking</value>
   </data>
+  <data name="OverclockDiscreteGPUSettingsWindow_Saved_Message" xml:space="preserve">
+    <value>Settings saved. They apply when the GPU overclock is switched on.</value>
+  </data>
+  <data name="OverclockDiscreteGPUSettingsWindow_SavedNotKept_Message" xml:space="preserve">
+    <value>Settings saved, but not tried yet. Switch the GPU overclock on from the dashboard to try them. Automations cannot switch it on until you keep them.</value>
+  </data>
   <data name="OverclockDiscreteGPUSettingsWindow_Title" xml:space="preserve">
     <value>Overclock GPU Settings</value>
   </data>
@@ -2751,7 +2781,7 @@ Performance mode can also be changed with Fn+Q.</value>
     <value>Executable Path</value>
   </data>
   <data name="RunAutomationStepControl_Message" xml:space="preserve">
-    <value>Run a script or a program.</value>
+    <value>Run a script or a program, without administrator rights.</value>
   </data>
   <data name="RunAutomationStepControl_ProcessCheckInstance" xml:space="preserve">
     <value>Check Instance</value>
@@ -3298,7 +3328,7 @@ Performance mode can also be changed with Fn+Q.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Find undefined Fn hotkeys in LLT.</value>
+    <value>Find undefined Fn hotkeys in Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Key Discovery</value>
@@ -3490,7 +3520,7 @@ Performance mode can also be changed with Fn+Q.</value>
     <value>Switch to Custom Mode with Fn+Q</value>
   </data>
   <data name="ShowAppAutomationStepControl_Message" xml:space="preserve">
-    <value>Show the Lenovo Legion Toolkit</value>
+    <value>Show Blackbook</value>
   </data>
   <data name="ShowAppAutomationStepControl_Title" xml:space="preserve">
     <value>Show App</value>
@@ -3818,6 +3848,9 @@ Moving the mouse or pressing the keyboard will wake displays up.</value>
   <data name="TurnOffMonitorsControl_TurnOff" xml:space="preserve">
     <value>Turn off</value>
   </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
   <data name="UnexpectedException" xml:space="preserve">
     <value>Unexpected exception occurred:</value>
   </data>
@@ -3842,7 +3875,7 @@ Logging will be enabled automatically, if you choose to continue.</value>
     <value>Machine Type</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit has not been tested with your device.</value>
+    <value>Blackbook has not been tested with your device.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Model</value>

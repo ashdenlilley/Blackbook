@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using LenovoLegionToolkit.Lib.Controllers;
+using LenovoLegionToolkit.Lib.Controllers.GodMode;
 using LenovoLegionToolkit.Lib.Features;
 using LenovoLegionToolkit.Lib.Features.Hybrid.Notify;
 using LenovoLegionToolkit.Lib.Messaging;
@@ -12,6 +13,7 @@ using LenovoLegionToolkit.Lib.Overclocking.Amd;
 using LenovoLegionToolkit.Lib.Station.Core;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using Microsoft.Win32;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -233,10 +235,12 @@ public sealed class PowerStateListener : IListener<PowerStateListener.ChangedEve
             await _rgbController.SetLightControlOwnerAsync(true, true).ConfigureAwait(false);
         }
 
+        var tuningGuard = IoCContainer.Resolve<TuningGuard>();
+
         var overclockingController = IoCContainer.Resolve<AmdOverclockingController>();
         if (overclockingController.IsActive())
         {
-            var shouldApply = currentAdapterStatus == PowerAdapterStatus.Connected || overclockingController.AllowOnBattery;
+            var shouldApply = (currentAdapterStatus == PowerAdapterStatus.Connected || overclockingController.AllowOnBattery) && !tuningGuard.IsSkipped(TuningKind.CustomMode);
             if (shouldApply)
             {
                 Log.Instance.Trace($"Applying overclocking profile...");
@@ -255,10 +259,11 @@ public sealed class PowerStateListener : IListener<PowerStateListener.ChangedEve
             var restoreMode = _powerModeFeature.LastPowerModeState;
             _powerModeFeature.LastPowerModeState = null;
 
-            if (currentAdapterStatus == PowerAdapterStatus.Connected && restoreMode is PowerModeState.GodMode)
+            if (currentAdapterStatus == PowerAdapterStatus.Connected && restoreMode is PowerModeState.GodMode && !tuningGuard.IsSkipped(TuningKind.CustomMode))
             {
                 Log.Instance.Trace($"Restore to {restoreMode.Value}");
-                await _powerModeFeature.SetStateAsync(restoreMode.Value).ConfigureAwait(false);
+                var hasPreset = IoCContainer.Resolve<GodModeController>().HasSavedPreset();
+                await _powerModeFeature.SetStateAsync(restoreMode.Value, applyGodModePreset: hasPreset).ConfigureAwait(false);
             }
 
             await _powerModeFeature.EnsureGodModeStateIsAppliedAsync().ConfigureAwait(false);

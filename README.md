@@ -1,3 +1,7 @@
+> **Blackbook** is a personal fork of [Lenovo Legion Toolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit), modified from December 2026 for a Legion Pro 7i Gen 8 (16IRX8). It is not affiliated with the upstream team; credit for the application belongs to its original authors. The upstream README follows.
+>
+> There is also a small [command line tool for Linux](docs/linux.md).
+
 <div align="center">
   <img height="128" src="assets/logo.png" alt="Lenovo Legion Toolkit Logo">
   
@@ -297,6 +301,8 @@ On some laptops, it is possible to change the boot logo (the default "Legion" im
 ### Running programs or scripts from actions
 
 You can use "Run" step in Actions to start any program or script from Actions. To configure it, you need to provide path to the executable (`.exe`) or a script (`.bat`). Optionally, you can also provide arguments that the script or program supports - just like running anything from command line.
+
+Programs and scripts run as the signed-in user, without administrator rights, even though the app itself has them. Otherwise any program on your PC could edit the saved Actions and gain administrator rights. If a command needs them, such as `powercfg /hibernate off`, create a task in Task Scheduler with "Run with highest privileges", keep its script in a folder that only administrators can change, and start it from the "Run" step: executable path `schtasks`, arguments `/run /tn "Task name"`. If the Windows desktop (Explorer) is not running, or runs as administrator itself, the step fails and nothing is started.
 
 <details>
 <summary>Examples</summary>
@@ -666,6 +672,7 @@ Some, less frequently needed, features or options can be enabled by using additi
 * `--proxy-allow-all-certs` - if needed relaxes criteria needed to establish HTTPS/SSL connections via proxy server
 * `--disable-update-checker` - disable update checks in LLT, in case you want to rely on winget, scoop etc.
 * `--disable-conflicting-software-warning` - disables warning banners when conflicting software is running
+* `--safe-start` - skips all automatic tuning (Custom mode preset, CPU and GPU overclock) for this start; saved settings are kept
 
 If you decide to use the arguments with `args.txt` file:
 1. Go to `%LOCALAPPDATA%\LenovoLegionToolkit`

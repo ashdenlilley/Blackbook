@@ -547,7 +547,8 @@ public enum NotificationType
     ITSModeAuto,
     ITSModeCool,
     ITSModePerformance,
-    ITSModeGeek
+    ITSModeGeek,
+    TuningWarning
 }
 
 public enum OneLevelWhiteKeyboardBacklightState

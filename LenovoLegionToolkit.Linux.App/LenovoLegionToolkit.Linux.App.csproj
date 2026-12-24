@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Undo the Windows defaults from Directory.Build.props. Left out of the .sln, which the Windows build restores. -->
+	<PropertyGroup>
+		<TargetFramework>net9.0</TargetFramework>
+		<RuntimeIdentifier />
+		<SupportedOSPlatformVersion />
+		<OutputType>WinExe</OutputType>
+		<AssemblyName>blackbook-app</AssemblyName>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+	</PropertyGroup>
+
+	<!-- Only the Linux parts; Avalonia.Desktop would add the Windows and macOS ones. -->
+	<ItemGroup>
+		<PackageReference Include="Avalonia" Version="12.2.2" />
+		<PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Skia" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+		<PackageReference Include="Avalonia.X11" Version="12.2.2" />
+		<!-- Sends usage data during the build; nothing here needs it. -->
+		<PackageReference Include="Avalonia.BuildServices" Version="12.0.0" ExcludeAssets="all" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<AvaloniaResource Include="..\assets\logo.png" Link="Assets\logo.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\LenovoLegionToolkit.Linux\LenovoLegionToolkit.Linux.csproj" />
+	</ItemGroup>
+</Project>

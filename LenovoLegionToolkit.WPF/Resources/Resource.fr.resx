@@ -121,7 +121,7 @@
     <value>Dossiers de l'application</value>
   </data>
   <data name="AboutPage_AppName" xml:space="preserve">
-    <value>Boîte à outils Lenovo Legion</value>
+    <value>Blackbook</value>
   </data>
   <data name="AboutPage_Build" xml:space="preserve">
     <value>Build</value>
@@ -335,7 +335,7 @@
     <value>Appliquer et fermer</value>
   </data>
   <data name="AppName" xml:space="preserve">
-    <value>Lenovo Legion Toolkit</value>
+    <value>Blackbook</value>
   </data>
   <data name="ArgumentWindow_Category_Debugging" xml:space="preserve">
     <value>Débogage</value>
@@ -428,7 +428,7 @@
     <value>Activer</value>
   </data>
   <data name="AutomationPage_ActionsEnable_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit doit être en cours d'exécution pour que les actions automatiques fonctionnent.</value>
+    <value>Blackbook doit être en cours d'exécution pour que les actions automatiques fonctionnent.</value>
   </data>
   <data name="AutomationPage_Actions_Empty" xml:space="preserve">
     <value>Aucune Action définie. Cliquer sur "Ajouter une Action" pour créer une nouvelle Action.</value>
@@ -1193,7 +1193,7 @@ Merci pour votre soutien !</value>
     <value>Décochez les taux de rafraîchissement que vous ne souhaitez pas utiliser lorsque le raccourci Fn+R est utilisé.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Message" xml:space="preserve">
-    <value>Assurez-vous que l'écran intégré est allumé. Lenovo Legion Toolkit ne peut afficher les taux de rafraîchissement d'un écran éteint.</value>
+    <value>Assurez-vous que l'écran intégré est allumé. Blackbook ne peut afficher les taux de rafraîchissement d'un écran éteint.</value>
   </data>
   <data name="ExcludeRefreshRatesWindow_NoRefreshRatesFound_Title" xml:space="preserve">
     <value>Aucun taux de rafraîchissement trouvé</value>
@@ -1634,7 +1634,7 @@ Soyez très prudent avec cette option !</value>
   </data>
   <data name="KeyboardBacklightPage_DynamicLightingEnabled" xml:space="preserve">
     <value>L'éclairage dynamique de Windows est activé.
-Cette fonctionnalité peut empêcher LLT de contrôler le clavier.
+Cette fonctionnalité peut empêcher Blackbook de contrôler le clavier.
 Cliquez sur Oui pour désactiver et Non pour ignorer.</value>
   </data>
   <data name="KeyboardBacklightPage_NoCompatibleKeyboardsFound" xml:space="preserve">
@@ -1794,7 +1794,7 @@ Cliquez sur Oui pour désactiver et Non pour ignorer.</value>
     <value>Macro</value>
   </data>
   <data name="MacroPage_Enable_Subtitle" xml:space="preserve">
-    <value>Lenovo Legion Toolkit doit être en cours d'exécution pour que les macros fonctionnent.</value>
+    <value>Blackbook doit être en cours d'exécution pour que les macros fonctionnent.</value>
   </data>
   <data name="MacroPage_Enable_Title" xml:space="preserve">
     <value>Activer</value>
@@ -3309,7 +3309,7 @@ Un redémarrage est recommandé après avoir modifié cette option.</value>
     <value>HWiNFO64</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Message" xml:space="preserve">
-    <value>Trouver les raccourcis clavier Fn indéfinis dans LLT.</value>
+    <value>Trouver les raccourcis clavier Fn indéfinis dans Blackbook.</value>
   </data>
   <data name="SettingsPage_Key_Discovery_Title" xml:space="preserve">
     <value>Découverte de clés</value>
@@ -3327,7 +3327,7 @@ Un redémarrage est recommandé après avoir modifié cette option.</value>
     <value>Lenovo Hotkeys is running</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Message" xml:space="preserve">
-    <value>Lock LLT's window size. To prevent something change it.</value>
+    <value>Lock Blackbook's window size. To prevent something change it.</value>
   </data>
   <data name="SettingsPage_LockWindowSize_Title" xml:space="preserve">
     <value>Taille de la fenêtre de verrouillage</value>
@@ -3537,7 +3537,7 @@ Un redémarrage est recommandé après avoir modifié cette option.</value>
     <value>Découverte de clés</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Message" xml:space="preserve">
-    <value>Find key that is not defined in LLT.</value>
+    <value>Find key that is not defined in Blackbook.</value>
   </data>
   <data name="SpecialKeyDetailWindow_KeyDiscovery_Start" xml:space="preserve">
     <value>Début</value>
@@ -3853,7 +3853,7 @@ La journalisation sera activée automatiquement si vous choisissez de continuer.
     <value>Type de Machine</value>
   </data>
   <data name="UnsupportedWindow_Message" xml:space="preserve">
-    <value>Lenovo Legion Toolkit n'a pas été testé avec votre appareil.</value>
+    <value>Blackbook n'a pas été testé avec votre appareil.</value>
   </data>
   <data name="UnsupportedWindow_Model" xml:space="preserve">
     <value>Modèle</value>

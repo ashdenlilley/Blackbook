@@ -14,6 +14,7 @@ using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
 using LenovoLegionToolkit.Lib.System.Management;
 using LenovoLegionToolkit.Lib.Utils;
+using LenovoLegionToolkit.Tuning;
 using LenovoLegionToolkit.WPF.Controls;
 using LenovoLegionToolkit.WPF.Extensions;
 using LenovoLegionToolkit.WPF.Resources;
@@ -128,7 +129,7 @@ public partial class GodModeSettingsWindow
         _legionZoneRunningWarningInfoBar.IsOpen = statuses.LegionZone == SoftwareStatus.Enabled;
     }
 
-    private async Task<SoftwareStatuses?> ApplyAsync()
+    private async Task<(TuningTrialResult Result, SoftwareStatuses Software)?> ApplyAsync()
     {
         try
         {
@@ -186,20 +187,20 @@ public partial class GodModeSettingsWindow
                 Presets = newPresets.AsReadOnlyDictionary(),
             };
 
-            var result = await Task.Run(() => ApplySettingsAsync(newState));
+            var result = await Task.Run(() => _powerModeFeature.TryGodModeStateAsync(newState, t => KeepTuningWindow.Show(this, t)));
             UpdateSoftwareWarnings(result.Software);
 
-            if (!result.Applied)
+            if (result.Result == TuningTrialResult.NotApplied)
             {
                 return null;
             }
 
-            if (_fnqTabItem.Visibility == Visibility.Visible)
+            if (result.Result == TuningTrialResult.Kept && _fnqTabItem.Visibility == Visibility.Visible)
             {
                 await _fnqLoopControl.SaveAsync();
             }
 
-            return result.Software;
+            return result;
         }
         catch (Exception ex)
         {
@@ -207,18 +208,6 @@ public partial class GodModeSettingsWindow
             await _snackBar.ShowAsync(Resource.GodModeSettingsWindow_Error_Apply_Title, ex.Message);
             return null;
         }
-    }
-
-    private async Task<(bool Applied, SoftwareStatuses Software)> ApplySettingsAsync(GodModeState state)
-    {
-        var mi = await Compatibility.GetMachineInformationAsync().ConfigureAwait(false);
-        if (mi.Properties.GodModePlatform != GodModePlatform.NonGaming &&
-            await _powerModeFeature.GetStateAsync().ConfigureAwait(false) != PowerModeState.GodMode)
-        {
-            await _powerModeFeature.SetStateAsync(PowerModeState.GodMode, applyGodModePreset: false).ConfigureAwait(false);
-        }
-
-        return await _godModeController.ApplyStateWithResultAsync(state).ConfigureAwait(false);
     }
 
     private async Task SetStateAsync(GodModeState state)
@@ -586,19 +575,24 @@ public partial class GodModeSettingsWindow
 
         try
         {
-            var softwareStatuses = await ApplyAsync();
-            if (softwareStatuses is null)
+            if (await ApplyAsync() is not var (result, softwareStatuses))
             {
                 return;
             }
 
-            if (closeAfterSave)
+            if (closeAfterSave && result == TuningTrialResult.Kept)
             {
                 Close();
             }
             else
             {
                 await RefreshAsync(waitForHardware: false, knownSoftwareStatuses: softwareStatuses);
+
+                if (result != TuningTrialResult.Kept)
+                {
+                    await _snackBar.ShowAsync(Resource.KeepTuningWindow_Undone_Title,
+                        result == TuningTrialResult.Undone ? Resource.KeepTuningWindow_Undone_Message : Resource.KeepTuningWindow_UndoFailed_Message);
+                }
             }
         }
         finally

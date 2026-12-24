@@ -11,7 +11,7 @@ public sealed class PowerMode
     public const string Balanced = "balanced";
     public const string Unavailable = "not exposed by this kernel (needs the lenovo-wmi-gamezone driver, Linux 6.17 or newer)";
 
-    private const string LegacyPath = "sys/firmware/acpi/platform_profile";
+    internal const string LegacyPath = "sys/firmware/acpi/platform_profile";
 
     private readonly Sysfs _sysfs;
 

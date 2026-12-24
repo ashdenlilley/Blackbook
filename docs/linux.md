@@ -1,6 +1,6 @@
 # Blackbook on Linux
 
-`blackbook` is a command line tool for the Legion Pro 7i Gen 8 (16IRX8H), with a window on top of it. It uses only mainline kernel drivers: no kernel module and no daemon. It has been tested against a simulated `/sys`, not yet on the laptop itself; [legion-handoff.md](legion-handoff.md) lists what to check there.
+`blackbook` is a command line tool for the Legion Pro 7i Gen 8 (16IRX8H), with a window on top of it. It uses only mainline kernel drivers and no kernel module of its own. A small [background service](#background-service) can switch the power mode and load saved tuning. It has been tested against a simulated `/sys`, not yet on the laptop itself; [legion-handoff.md](legion-handoff.md) lists what to check there.
 
 ## Install
 
@@ -17,13 +17,14 @@ Run the same steps again to update. It needs 64-bit Linux on x86_64 and installs
 - `/opt/blackbook/` with both programs, owned by root;
 - `/usr/local/bin/blackbook`, a link to the command line tool;
 - `/usr/local/share/applications/blackbook.desktop` for the applications menu;
-- `/usr/share/polkit-1/actions/local.blackbook.policy` for the password prompt.
+- `/usr/share/polkit-1/actions/local.blackbook.policy` for the password prompt;
+- `/etc/systemd/system/blackbook-service.service`, the [background service](#background-service), and `blackbook-sleep.service`, which tells it about sleep, with links in `multi-user.target.wants` and `sleep.target.wants` next to them.
 
-Only if you turn on [automatic modes](#automatic-modes-for-battery-and-mains), these are added as well, and `auto off` removes them again:
+The service is enabled and started at once. These appear while you use it, and an update keeps them:
 
-- `/etc/blackbook/auto.conf` with your choice, which an update keeps;
-- `/etc/systemd/system/blackbook-auto.service`, and links to it in the `.target.wants` folders of `suspend`, `hibernate`, `hybrid-sleep` and `suspend-then-hibernate` next to it;
-- `/etc/udev/rules.d/90-blackbook-auto.rules`.
+- `/etc/blackbook/auto.conf` and `tuning.conf` with your settings, only if you save some;
+- `/etc/modules-load.d/blackbook.conf`, only while a CPU voltage is saved;
+- `/var/lib/blackbook/` for the crash protection, and `/run/blackbook/` for the state since the boot.
 
 To remove all these files, run `sudo blackbook reset` if you want the normal power settings back, then `sudo /opt/blackbook/uninstall.sh`. Your measurements stay.
 
@@ -56,8 +57,22 @@ Add `--dry-run` to see what a command would change. `status` lists the values yo
 - Limits can only be changed in the `custom` mode. The firmware drops them when you switch to another mode.
 - Every requested limit is checked before the first write. If a write fails or does not read back, the previous values are restored.
 - Limits are printed as the driver reports them; the kernel does not document their unit.
-- `reset` does not change charging or the CPU voltage; that has `cpu-voltage reset`.
+- `reset` does not change charging or the CPU voltage; that has `cpu-voltage reset`. [Saved tuning](#saved-tuning) comes back at the next start, unless you also run `sudo blackbook tuning off`.
 - power-profiles-daemon or TuneD may change the power mode as well.
+
+## Background service
+
+`blackbook-service.service` is a small systemd service that starts at each boot, before anyone logs in, and restarts itself if it ends or hangs. It does two things, both off until you turn them on: [automatic modes](#automatic-modes-for-battery-and-mains) and [saved tuning](#saved-tuning). Without settings it changes nothing.
+
+```bash
+blackbook service                                   # does it run, what is saved, was something skipped
+journalctl -u blackbook-service                     # what it did
+sudo systemctl disable --now blackbook-service      # turn it off; an update respects that
+```
+
+- It waits for messages from the kernel and for changes of its settings, and reads nothing in intervals. It uses 30 to 50 MB of memory, most of it program files that Linux can drop when it needs the space.
+- It runs as root in a sandbox: no network, no home directories, and only the device files of the CPU registers and the NVIDIA driver. No program can send it commands. The commands and the window change its settings files, which needs root, and it notices at once.
+- When it stops or crashes, the hardware stays as it is.
 
 ## Automatic modes for battery and mains
 
@@ -68,20 +83,53 @@ sudo blackbook auto on battery=balanced mains=max-power
 sudo blackbook auto off
 ```
 
-This is off until you turn it on, here or on the *Power* page of the window. It then sets the mode now, at each startup, and when the charger is connected or removed, also while the laptop slept. `max-power` is only used when you name it. Before Linux 6.19, `performance` can be the Extreme mode; where `balanced-performance` exists without `max-power`, that is the default for mains.
+This is off until you turn it on, here or on the *Power* page of the window. The background service then sets the mode now, at each startup, and when the charger is connected or removed, also while the laptop slept. `max-power` is only used when you name it. Before Linux 6.19, `performance` can be the Extreme mode; where `balanced-performance` exists without `max-power`, that is the default for mains.
 
 - A mode that you choose yourself, with Fn+Q, the window or `blackbook mode`, stays until the charger is really connected or removed, or until the next startup. Sleep alone does not change it.
-- Only the power mode is switched, never limits, GPU or CPU voltage. The `custom` mode is left alone, because the firmware would drop its limits; the log says so.
-- There is no daemon. A udev rule starts a systemd service for a moment when a power supply reports something. The mode follows after 2 seconds without another change, so that a loose plug does not switch it back and forth. It takes 10 seconds when the battery is charging but no adapter is reported, because the battery can be late to notice.
+- `custom` can be used for battery or mains once [limits are saved](#saved-tuning). A `custom` mode that you set yourself is left alone when another mode is due, because the firmware would drop its limits; the log says so.
+- The mode follows after 2 seconds without another change, so that a loose plug does not switch it back and forth. It takes 10 seconds when the battery is charging but no adapter is reported, because the battery can be late to notice.
 - USB-C power counts as mains, also from a weak charger. If the kernel does not say where the power comes from, the mode is left alone.
 - During `blackbook run` a change of the charger still switches the mode. The mode for the new power source then stays when the command ends.
 - `sudo blackbook reset` does not turn this off.
-- See what it did with `journalctl -u blackbook-auto`.
 
-Use one tool for this. `blackbook auto` and `blackbook doctor` name power-profiles-daemon and TuneD when they run; Blackbook does not turn them off.
+### Kubuntu and other power tools
 
-- power-profiles-daemon sets the profile it saved when it starts. Blackbook waits for it at startup. KDE Plasma can choose a [power profile for AC and for battery](https://docs.kde.org/stable_kf6/en/powerdevil/kcontrol/powerdevil/index.html): leave that unset.
-- TuneD's `tuned-ppd`, the default on Fedora's desktops, sets its own profile again when the charger changes, which can undo Blackbook's choice. `battery_detection=false` in `/etc/tuned/ppd.conf` stops that.
+Choose the modes in one place only. On Kubuntu 26.10 that is simple: keep power-profiles-daemon, which Kubuntu installs, choose the modes in Blackbook, and leave the power profile in *System Settings > Power Management* at *Leave unchanged* for AC, battery and low battery, which is the default.
+
+- power-profiles-daemon always starts after Blackbook's service and then sets the profile that it saved. The service notices this and sets its own mode once more. After that power-profiles-daemon only acts when you or a program choose a profile, for example in the battery menu of the panel; that counts as a choice by hand.
+- If you set a power profile for AC or battery in KDE as well, KDE sets it at each change of the charger and may win. Blackbook does not turn other tools off; `blackbook doctor` names those that run.
+- TuneD's `tuned-ppd`, the default on Fedora's desktops, sets its own profile again when the charger changes. `battery_detection=false` in `/etc/tuned/ppd.conf` stops that.
+
+## Saved tuning
+
+```bash
+blackbook tuning                                    # what is saved, and whether it is active
+sudo blackbook tuning save                          # everything that is active now; or name limits, gpu, cpu-voltage
+sudo blackbook tuning off                           # forget it; or name limits, gpu, cpu-voltage
+sudo blackbook tuning load                          # load it now, also after it was skipped
+```
+
+Nothing is saved until you do this, here or on the *Startup* page of the window. **Save only values that have proved stable for some days.** The service then loads them at each boot and after sleep. Every value is checked again against what the hardware reports, and read back. A value that is no longer accepted is skipped and logged, never adjusted. A saved file that Blackbook did not write exactly like this is not used at all.
+
+How it works together with the power mode:
+
+1. Limits belong to the `custom` mode. The service sets that mode and the limits together, or neither.
+2. With automatic modes, the limits are active whenever `custom` is due: `sudo blackbook auto on mains=custom`. Without `custom` there, saved limits are not used.
+3. Without automatic modes, the service sets `custom` with the limits once at each boot.
+4. The limits return after sleep if they were active before. If you choose another mode, they stay off until `custom` is due again.
+5. GPU and CPU voltage do not depend on the mode.
+6. What you change by hand (`limits`, `gpu`, `cpu-voltage`, `reset`) is left alone until the next boot. `tuning save` makes it permanent.
+
+The GPU is never woken for this. If it sleeps, its values are loaded about 2 seconds after a program starts to use it, and checked again, at most every 30 seconds, when another program opens it. So a program may run for a moment without the values. When the driver forgets them while a program keeps the GPU open, nobody reports that, and they return with the next program. A clock cap cannot be read back at all. The CPU voltage is lowered in steps of at most 30 mV.
+
+### After a freeze
+
+If the laptop freezes or loses its power while saved tuning is active, **the next start skips all of it once**, and the start after that loads it again. The automatic modes keep working; `balanced` replaces `custom` meanwhile. `blackbook service`, the window and the log say so. `sudo blackbook tuning load` loads it at once.
+
+- This also covers a freeze hours later that you end with the power button. The service keeps a note on the disk for as long as tuning is active, and removes it at a normal shutdown and before sleep. So an empty battery during sleep is no freeze. A battery that runs empty while you work, or a freeze with another cause, looks the same and costs one start without tuning.
+- A freeze while the laptop goes to sleep or wakes up is only noticed once the service has loaded the values again.
+- If the service itself crashes, nothing is skipped. If it crashes three times shortly after loading, it stops loading until the next boot.
+- If the laptop freezes at every other start, start it without tuning: press Esc while it starts to open the GRUB menu, press `e`, add `blackbook.safe=1` to the end of the line that begins with `linux`, and press Ctrl+X. Then run `sudo blackbook tuning off`.
 
 ## A power mode for one command
 
@@ -115,7 +163,7 @@ sudo blackbook gpu core=150 max-clock=1800          # undervolt
 sudo blackbook gpu reset
 ```
 
-The values are examples of the syntax, not advice. A change is active for 30 seconds. Type `keep` to keep it; any other answer, closing the terminal or no answer undoes it, and the exit code is then 1. Nothing is saved or applied at startup.
+The values are examples of the syntax, not advice. A change is active for 30 seconds. Type `keep` to keep it; any other answer, closing the terminal or no answer undoes it, and the exit code is then 1. A restart ends it, unless you [save it](#saved-tuning).
 
 - `core` and `memory` are offsets in MHz to the clocks the GPU would choose itself. The driver reports the allowed range; `status` shows it.
 - `memory` counts double: `memory=1000` raises the memory clock by about 500 MHz, because the driver counts the transfer rate. That is the experience of users of other tools; NVIDIA does not document it.
@@ -156,7 +204,7 @@ This lowers heat and power use, if the BIOS allows it. It works only on the i9-1
 > **An offset that is too low can freeze the laptop and lose unsaved work.** Save everything first. Errors can also appear hours after the 30 seconds, under a light load as well, and can silently damage data. If anything crashes, go back to a higher offset.
 
 ```bash
-sudo modprobe msr                 # once after each start
+sudo modprobe msr                 # once after each start, unless a voltage is saved
 sudo blackbook cpu-voltage      # offsets and locks; add --json for scripts
 sudo blackbook cpu-voltage -30  # core and cache together
 sudo blackbook cpu-voltage reset
@@ -164,7 +212,7 @@ sudo blackbook cpu-voltage reset
 
 - A new offset is undone after 30 seconds unless you type `keep`. `reset` sets both offsets to 0 at once.
 - The lowest offset is -100 mV, and each step can go at most 30 mV lower. Test each step before the next one.
-- Nothing is saved or applied at startup, and a restart clears it. Sleep may clear it too: other tools set it again after each suspend or hibernation. Check with `sudo blackbook cpu-voltage` after waking up.
+- A restart clears it, and sleep may clear it too, unless you [save it](#saved-tuning). Check with `sudo blackbook cpu-voltage` after waking up.
 - It names the overclocking lock, undervolt protection, kernel lockdown (usually from Secure Boot), `msr.allow_writes=off` and a missing `msr` module. `unknown` does not mean unlocked. If an offset does not read back, the previous one is restored.
 - Intel does not document these CPU registers completely. The kernel logs a warning and marks itself as tainted when a program writes to them, which is expected; showing the offsets does this too, also with `--dry-run`.
 - Core and cache share one supply that follows the higher request, so both get the same offset. The offset applies to the whole CPU. The separate cache of the efficiency cores is left alone, which may limit the effect.

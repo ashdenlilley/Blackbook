@@ -66,32 +66,51 @@ jobs:
         blackbook time --label ci --file times.jsonl -- sleep 0.1
         blackbook time --label ci --file times.jsonl --runs 1 -- sleep 0.2
         blackbook compare-times ci --file times.jsonl | grep "NOT comparable"
-    # The runner has no power modes, so "auto on" refuses. With saved settings, an update installs the same files.
-    - name: Automatic modes
+    # The runner has no power modes, so this checks the units and that an update keeps settings.
+    - name: Background service
       run: |
+        unit=blackbook-service.service
+        systemd-analyze verify /etc/systemd/system/blackbook-{service,sleep}.service
+        test "$(systemctl is-enabled $unit) $(systemctl is-active $unit)" = "enabled active"
+        blackbook service | grep "running"
         code=0
         sudo blackbook auto on || code=$?
         test "$code" = 1
-        test ! -e /etc/blackbook
-        sudo mkdir /etc/blackbook
+        test -z "$(ls /etc/blackbook)"
         printf '[battery]\nmode=low-power\n[mains]\nmode=performance\n' | sudo tee /etc/blackbook/auto.conf
-        sudo ./unpacked/install.sh | grep "Automatic power modes stay on"
-        systemd-analyze verify /etc/systemd/system/blackbook-auto.service
-        udevadm verify /etc/udev/rules.d/90-blackbook-auto.rules
-        systemctl is-enabled blackbook-auto.service
-        # Fails or leaves the mode alone, because there is none; the file must stay either way.
-        sudo systemctl start blackbook-auto.service || true
+        # Killed, it comes back.
+        old=$(systemctl show -P MainPID $unit)
+        sudo kill -9 "$old"
+        for _ in $(seq 40); do
+          new=$(systemctl show -P MainPID $unit)
+          if [ "$new" != 0 ] && [ "$new" != "$old" ] && systemctl is-active $unit; then break; fi
+          sleep 0.5
+        done
+        test "$(systemctl is-active $unit) $(systemctl show -P NRestarts $unit)" = "active 1"
+        sudo ./unpacked/install.sh >/dev/null
+        test "$(systemctl is-enabled $unit) $(systemctl is-active $unit)" = "enabled active"
         test -f /etc/blackbook/auto.conf
+        # An update respects a service that was turned off.
+        sudo systemctl disable --now $unit
+        sudo ./unpacked/install.sh | grep "stays disabled"
+        test "$(systemctl is-active $unit)" = inactive
+        blackbook service | grep "NOT running"
+        sudo systemctl enable --now $unit
+        journalctl -u $unit --no-pager
     - name: Open the window
       run: |
         code=0
-        timeout 10 xvfb-run -a /opt/blackbook/blackbook-app || code=$?
+        # Stops the window and not its display: without a display it can crash, and systemd keeps a dump of that.
+        xvfb-run -a timeout 10 /opt/blackbook/blackbook-app || code=$?
         test "$code" = 124  # Still open when the time was up.
     - name: Uninstall
       run: |
         sudo /opt/blackbook/uninstall.sh --yes
         test -z "$(find /opt /usr/local/bin /usr/local/share/applications /usr/share/polkit-1 -maxdepth 2 -iname '*blackbook*')"
-        test -z "$(sudo find /etc -iname '*blackbook*')"
+        left=$(sudo find /etc /var/lib /run -iname '*blackbook*')
+        echo "$left"
+        test -z "$left"
+        test "$(systemctl is-active blackbook-service.service)" = inactive
     - name: Upload package
       uses: actions/upload-artifact@v4
       with:

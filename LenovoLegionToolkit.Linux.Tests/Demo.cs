@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Styling;
 using LenovoLegionToolkit.Linux.App;
@@ -57,7 +58,7 @@ public static class Demo
         laptop.Put($"{FakeGpu.Device}/power/control", "auto");
         laptop.Put("etc/passwd", "root:x:0:0:root:/root:/bin/bash\nstudent:x:1000:1000::/home/student:/bin/bash");
         laptop.Put("gpu", "core=0");
-        laptop.PutSystemd();
+        laptop.PutService();
         laptop.Put("proc/cpuinfo", "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 183\nmodel name\t: 13th Gen Intel(R) Core(TM) i9-13900HX");
         return laptop;
     }
@@ -93,11 +94,27 @@ public static class Demo
             e.Cancel = true;
             stop.Cancel();
         };
-        return Program.Run(args, laptop, Console.Out, Console.Error, Console.In, openGpu: gpu.Open, stop: stop.Token, modeRun: ModeRun(laptop), autoMode: AutoMode());
+        if (args is not ["auto" or "tuning", ..])
+            return Run();
+
+        // The background service, for as long as the command takes.
+        laptop.Put("dev/nvidia0", "");
+        using var service = new Service(laptop, TextWriter.Null, command => ServiceRig.RunGpu(command, laptop, gpu.Open));
+        service.Start();
+        var command = Task.Run(Run);
+        while (!command.Wait(20))
+        {
+            if (laptop.Exists(TuningState.LoadRequest))
+                service.Handle(ServiceEvent.Load);
+        }
+
+        service.Handle(ServiceEvent.Settings);
+        return command.Result;
+
+        int Run() => Program.Run(args, laptop, Console.Out, Console.Error, Console.In, openGpu: gpu.Open, stop: stop.Token, modeRun: ModeRun(laptop), autoMode: AutoMode());
     }
 
-    /// <summary>"auto" that writes its files below the fake laptop and starts no system program.</summary>
-    private static AutoMode AutoMode() => new() { IsRoot = true, ToolRefusal = () => null, Execute = _ => null };
+    private static AutoMode AutoMode() => new() { IsRoot = true };
 
     /// <summary>"run" with a helper that is a real process, but gets no root rights.</summary>
     public static ModeRun ModeRun(FakeLaptop laptop) => new()
@@ -116,6 +133,8 @@ public sealed class FakeBackend(FakeLaptop laptop) : Backend(laptop)
 {
     /// <summary>The commands that the window ran.</summary>
     public List<string> Commands { get; } = [];
+
+    public FakeLaptop Laptop => laptop;
 
     public override string? ChangesUnavailable => null;
 

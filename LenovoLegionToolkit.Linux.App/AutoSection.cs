@@ -45,7 +45,7 @@ public sealed class AutoSection : Observable
     /// <param name="label">How the window names a mode.</param>
     public void Update(AutoState state, IReadOnlyList<string> modes, Func<string, string> label)
     {
-        var choices = modes.Where(m => m != PowerMode.Custom).Select(m => new AutoChoice(m, label(m))).ToArray();
+        var choices = AutoMode.Choices(modes, state.LimitsSaved || state.Settings is { } s && (s.Battery == PowerMode.Custom || s.Mains == PowerMode.Custom)).Select(m => new AutoChoice(m, label(m))).ToArray();
         if (!Choices.SequenceEqual(choices))
         {
             Choices = choices;

@@ -69,12 +69,12 @@ public sealed class FakeLaptop : Sysfs, IDisposable
         return laptop;
     }
 
-    /// <summary>What "auto on" looks for before it relies on systemd and udev.</summary>
-    public void PutSystemd()
+    /// <summary>A background service that is installed, enabled and running, as systemd shows it.</summary>
+    public void PutService()
     {
-        Directory.CreateDirectory(FullPath("run/systemd/system"));
-        Put("usr/bin/systemctl", "");
-        Put("usr/bin/udevadm", "");
+        Put(ServiceState.UnitFile, "");
+        Put(ServiceState.EnabledLink, "");
+        Put(ServiceState.Processes, "700");
     }
 
     public void PutLimit(string name, int current, int min, int max, int step, int defaultValue)
@@ -166,10 +166,10 @@ public sealed class FakeLaptop : Sysfs, IDisposable
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        return (Program.Run(args, this, output, error, new StringReader(input), openGpu: OpenGpu), output.ToString(), error.ToString());
+        return (Program.Run(args, this, output, error, new StringReader(input), openGpu: OpenGpu, autoMode: new() { IsRoot = true }), output.ToString(), error.ToString());
     }
 
-    private INvidiaGpu OpenGpu(string address) =>
+    public INvidiaGpu OpenGpu(string address) =>
         Gpu?.Open(address) ?? throw new GpuException("the NVIDIA driver is not installed", unsupported: true);
 
     public void Dispose() => Directory.Delete(_root, true);

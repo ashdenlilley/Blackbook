@@ -21,7 +21,12 @@ public static class Program
           blackbook auto                      Show the automatic power modes for battery and mains
           blackbook auto on [battery=<mode>] [mains=<mode>]
                                               Switch the mode with the charger; low-power and performance by default
-          blackbook auto off                  Stop doing that and remove its files
+          blackbook auto off                  Stop doing that
+          blackbook tuning                    Show the tuning that is loaded at each start
+          blackbook tuning save|off [limits] [cpu-voltage] [gpu]
+                                              Load the values that are active now at each start, or stop that
+          blackbook tuning load               Load it now, also when it was skipped after a freeze
+          blackbook service                   Show whether the background service runs
           blackbook limits <name>=<value>...  Set power limits; needs the "custom" power mode
           blackbook conservation on|off       Stop charging early to protect the battery
           blackbook charge-type <name>        Set the charge type, such as Standard or Long_Life
@@ -54,7 +59,8 @@ public static class Program
         A max clock together with a positive core offset is an undervolt. The memory offset counts
         double: memory=1000 raises the memory clock by about 500 MHz.
         "cpu-voltage" undoes a new offset after 30 seconds unless you type "keep". An offset that is
-        too low can freeze the laptop and lose unsaved work, also hours later. A restart clears it.
+        too low can freeze the laptop and lose unsaved work, also hours later. A restart clears it
+        unless you save it with "tuning save".
         "measure" takes 15 minutes by default and only works on battery. Results go to
         blackbook-measurements.jsonl in your home directory unless --file says otherwise.
         "time" runs the command 3 times by default, as you, and does not show its output. "--prepare" runs
@@ -116,8 +122,16 @@ public static class Program
                 case ["auto", .. var options]:
                     return (autoMode ?? new()).Run(options, dryRun, sysfs, output) ?? WrongUsage();
                 case ["limits", .. var limits] when limits.Length > 0 && limits.All(l => l.Contains('=')):
-                    Apply(PlanLimits(sysfs, limits));
-                    return 0;
+                    var planned = PlanLimits(sysfs, limits);
+                    return TuningState.ByHand(sysfs, dryRun, () =>
+                    {
+                        Apply(planned);
+                        return 0;
+                    }, TuningKind.CustomMode);
+                case ["tuning", .. var options]:
+                    return TuningCommands.Run(options, dryRun, (autoMode ?? new()).IsRoot, sysfs, openGpu, output) ?? WrongUsage();
+                case ["service", .. var options] when !dryRun:
+                    return ServiceHost.Run(options, sysfs, openGpu, output) ?? WrongUsage();
                 case ["conservation", "on" or "off"]:
                     Apply(new Power(sysfs).SetConservation(args.Contains("on")) is { } change ? [change] : []);
                     return 0;
@@ -126,26 +140,36 @@ public static class Program
                     Apply(power.ChargeType == type ? [] : [power.SetChargeType(type)]);
                     return 0;
                 case ["cpu-voltage", .. var options]:
-                    return CpuVoltage.Run(options, dryRun, sysfs, input ?? TextReader.Null, output, time, stop) ?? WrongUsage();
+                    return options switch
+                    {
+                        [] or ["--json"] => ChangeVoltage(),
+                        ["reset"] => AsReset(ChangeVoltage, TuningKind.CpuVoltage),
+                        _ => TuningState.ByHand(sysfs, dryRun, ChangeVoltage, TuningKind.CpuVoltage)
+                    };
+
+                    int ChangeVoltage() => CpuVoltage.Run(options, dryRun, sysfs, input ?? TextReader.Null, output, time, stop) ?? WrongUsage();
                 case ["reset"]:
-                    var exitCode = 1;
-                    try
+                    return AsReset(() =>
                     {
-                        exitCode = Reset(sysfs, dryRun, output, error);
-                    }
-                    catch (CommandException e)
-                    {
-                        error.WriteLine(e.Message);
-                    }
-                    return Math.Max(exitCode, Gpu.ResetIfPresent(dryRun, sysfs, openGpu, output, error));
+                        var exitCode = 1;
+                        try
+                        {
+                            exitCode = Reset(sysfs, dryRun, output, error);
+                        }
+                        catch (CommandException e)
+                        {
+                            error.WriteLine(e.Message);
+                        }
+                        return Math.Max(exitCode, Gpu.ResetIfPresent(dryRun, sysfs, openGpu, output, error));
+                    }, TuningKind.CustomMode, TuningKind.GpuOverclock);
                 case ["gpu", "reset"]:
-                    return Gpu.Reset(dryRun, sysfs, openGpu, output, error);
+                    return AsReset(() => Gpu.Reset(dryRun, sysfs, openGpu, output, error), TuningKind.GpuOverclock);
                 case ["gpu", "users"] when !dryRun:
                     return GpuUsers.Run(json: false, sysfs, output);
                 case ["gpu", "users", "--json"] when !dryRun:
                     return GpuUsers.Run(json: true, sysfs, output);
                 case ["gpu", .. var settings] when settings.Length > 0 && settings.All(s => s.Contains('=')):
-                    return Gpu.Set(settings, dryRun, sysfs, openGpu, input ?? TextReader.Null, output, time, stop);
+                    return TuningState.ByHand(sysfs, dryRun, () => Gpu.Set(settings, dryRun, sysfs, openGpu, input ?? TextReader.Null, output, time, stop), TuningKind.GpuOverclock);
                 case ["doctor"] when !dryRun:
                     return Doctor.Run(sysfs, output);
                 case ["measure", .. var options] when !dryRun:
@@ -164,6 +188,22 @@ public static class Program
             {
                 error.WriteLine("Wrong usage. See \"blackbook --help\".");
                 return 2;
+            }
+
+            // Even a reset that partly failed must not be reverted by the background service.
+            int AsReset(Func<int> reset, params TuningKind[] kinds)
+            {
+                var exitCode = 0;
+                TuningState.ByHand(sysfs, dryRun, () =>
+                {
+                    exitCode = reset();
+                    return 0;
+                }, kinds);
+                if (SavedTuning.Read(sysfs) is { } saved && kinds.Where(k => saved.Describe(k) is not null).Select(SavedTuning.NameOf).ToArray() is { Length: > 0 } names)
+                    output.WriteLine($"Saved tuning ({string.Join(", ", names)}) comes back at the next start{(kinds.Contains(TuningKind.CustomMode) && UsesCustom() ? " or change of the charger" : "")}. To forget it: sudo blackbook tuning off");
+                return exitCode;
+
+                bool UsesCustom() => AutoMode.Read(sysfs).Settings is { } auto && (auto.Battery == PowerMode.Custom || auto.Mains == PowerMode.Custom);
             }
 
             int Measure(string[] options)

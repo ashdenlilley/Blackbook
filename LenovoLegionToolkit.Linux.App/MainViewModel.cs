@@ -17,6 +17,7 @@ public enum Page
     Gpu,
     Voltage,
     Fans,
+    Startup,
     Setup
 }
 
@@ -74,6 +75,14 @@ public sealed class MainViewModel : Observable
         TurnOffAuto = Change("Turn off automatic modes", () => ["auto", "off"], () => Auto.IsOn);
         Auto.Edited += Refresh;
 
+        Service = new()
+        {
+            Items = SavedTuning.Kinds.Select(k => new SavedItem(k.Name,
+                Change($"Save {k.Label} for each start", () => ["tuning", "save", k.Name]),
+                Change($"Forget the saved {k.Label}", () => ["tuning", "off", k.Name], () => Service!.Items.Single(i => i.Name == k.Name).IsSaved))).ToArray()
+        };
+        LoadTuning = Change("Load the saved tuning", () => ["tuning", "load"], () => Service.CanLoad);
+
         ReadGpu = Local(() => _ = ReadGpuAsync(), () => !IsReadingGpu && ChangesUnavailable is null);
         ReadGpuUsers = Local(() => _ = ReadGpuUsersAsync());
         ApplyGpu = Change("GPU tuning", () => ["gpu", .. GpuSettings.Where(s => s.IsEdited).Select(s => s.Argument)], () => GpuSettings.Any(s => s.IsEdited), isTrial: true);
@@ -117,7 +126,7 @@ public sealed class MainViewModel : Observable
             if (!Set(ref _selectedPage, value))
                 return;
             Changed(nameof(PageIndex));
-            if (value == Page.Power)
+            if (value is Page.Power or Page.Startup)
                 _ = ReadStatusAsync();
             if (value == Page.Gpu)
                 _ = OpenGpuPageAsync();
@@ -181,6 +190,9 @@ public sealed class MainViewModel : Observable
     public AutoSection Auto { get; } = new();
     public Command TurnOnAuto { get; }
     public Command TurnOffAuto { get; }
+
+    public ServiceSection Service { get; }
+    public Command LoadTuning { get; }
 
     // --- GPU ---
 
@@ -289,6 +301,8 @@ public sealed class MainViewModel : Observable
         try
         {
             Show(await Task.Run(_backend.ReadStatus));
+            Service.Update(await Task.Run(_backend.ReadService));
+            Refresh();
             // Only for its page, because it looks through all processes for other power tools.
             if (SelectedPage == Page.Power)
             {

@@ -1,0 +1,15 @@
+[Unit]
+Description=Tell Blackbook that the laptop goes to sleep and wakes up
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Tuning may end with sleep, so an empty battery meanwhile must not look like a freeze.
+ExecStart=/usr/bin/rm -f /var/lib/blackbook/tuning-active /var/lib/blackbook/tuning-pending
+# Systemd stops this unit after waking up, and also when sleeping failed.
+ExecStop=-/usr/bin/systemctl kill --kill-whom=main --signal=SIGHUP blackbook-service.service
+
+[Install]
+WantedBy=sleep.target

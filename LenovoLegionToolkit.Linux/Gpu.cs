@@ -51,6 +51,58 @@ public sealed class Gpu : IDisposable
         return Trial.Run(TuningKind.GpuOverclock, () => Apply(changes), () => Undo(changes), input, output, time, stop) ? 0 : 1;
     }
 
+    /// <summary>Reads what is active, for saving. The max clock is the last one set with blackbook, because the driver cannot report it.</summary>
+    public static GpuTuning ReadForSaving(Sysfs sysfs, Func<string, INvidiaGpu> open)
+    {
+        using var gpu = Open(sysfs, open);
+        try
+        {
+            var tuning = new GpuTuning(gpu._device.ReadOffset(GpuClock.Core).Current, gpu._device.ReadOffset(GpuClock.Memory).Current, gpu.LastCap);
+            // The same checks as at each load.
+            gpu.Plan(tuning.Requests);
+            return tuning;
+        }
+        catch (GpuException e)
+        {
+            throw new CommandException($"The GPU offsets cannot be read: {e.Message}.");
+        }
+    }
+
+    /// <summary>Whether the saved values are certainly active. A cap alone never is, because the driver cannot report it.</summary>
+    public static bool IsActive(GpuTuning tuning, Sysfs sysfs, Func<string, INvidiaGpu> open)
+    {
+        using var gpu = Open(sysfs, open);
+        try
+        {
+            return gpu._device.ReadOffset(GpuClock.Core).Current == tuning.Core
+                && gpu._device.ReadOffset(GpuClock.Memory).Current == tuning.Memory
+                // The driver forgets the offsets and the cap together.
+                && (tuning.MaxClock is null || tuning.Core != 0 || tuning.Memory != 0);
+        }
+        catch (GpuException e)
+        {
+            throw new CommandException($"The GPU offsets cannot be read: {e.Message}.");
+        }
+    }
+
+    /// <summary>
+    /// Sets saved values without a trial, but with the same checks. One refused value stops them all: a core offset
+    /// without its cap would reach clocks at which it was never tried.
+    /// </summary>
+    public static void Load(GpuTuning tuning, Sysfs sysfs, Func<string, INvidiaGpu> open, TextWriter output)
+    {
+        using var gpu = Open(sysfs, open);
+        var changes = gpu.Plan(tuning.Requests);
+        gpu.CheckWritable();
+        Apply(changes);
+        output.WriteLine($"GPU: {string.Join(' ', tuning.Requests)}");
+    }
+
+    public static bool IsPresent(Sysfs sysfs) => Find(sysfs) is not null;
+
+    public static bool IsAwake(Sysfs sysfs) =>
+        Find(sysfs) is { } address && sysfs.Read($"sys/bus/pci/devices/{address}/power/runtime_status") is not ("suspended" or "suspending");
+
     public static int Reset(bool dryRun, Sysfs sysfs, Func<string, INvidiaGpu> open, TextWriter output, TextWriter error)
     {
         using var gpu = Open(sysfs, open);

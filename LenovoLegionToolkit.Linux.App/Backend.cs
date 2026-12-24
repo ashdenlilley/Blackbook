@@ -17,6 +17,8 @@ public class Backend
     /// <summary>Runs every few seconds, so it must not open the GPU, which would then never sleep.</summary>
     public virtual Status ReadStatus() => Status.Read(_sysfs, openGpu: null);
 
+    public AutoState ReadAuto() => AutoMode.Read(_sysfs);
+
     public virtual IReadOnlyList<Check> ReadChecks() => Doctor.Read(_sysfs);
 
     /// <summary>In a process of its own, because one that has opened the GPU keeps it awake until it ends.</summary>

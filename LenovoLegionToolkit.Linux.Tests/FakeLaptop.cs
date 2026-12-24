@@ -69,6 +69,14 @@ public sealed class FakeLaptop : Sysfs, IDisposable
         return laptop;
     }
 
+    /// <summary>What "auto on" looks for before it relies on systemd and udev.</summary>
+    public void PutSystemd()
+    {
+        Directory.CreateDirectory(FullPath("run/systemd/system"));
+        Put("usr/bin/systemctl", "");
+        Put("usr/bin/udevadm", "");
+    }
+
     public void PutLimit(string name, int current, int min, int max, int step, int defaultValue)
     {
         Put($"{Attributes}/{name}/type", "integer");

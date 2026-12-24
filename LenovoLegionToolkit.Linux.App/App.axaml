@@ -155,6 +155,15 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
 
+    <Style Selector="ComboBox">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="MinWidth" Value="200" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Background" Value="{DynamicResource Canvas}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+
     <Style Selector="NumericUpDown">
       <Setter Property="Background" Value="{DynamicResource Canvas}" />
       <Setter Property="BorderBrush" Value="{DynamicResource Muted}" />

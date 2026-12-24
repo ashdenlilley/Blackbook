@@ -136,6 +136,39 @@ public class WindowTests
     });
 
     [Fact]
+    public Task TurnsAutomaticModesOnAndOff() => InWindow(Demo.Laptop, async (window, model, backend) =>
+    {
+        backend.ChangeMode("balanced");
+        model.SelectedPage = Page.Power;
+        await Until(() => model.Auto.HasChoices);
+        window.UpdateLayout();
+        Assert.Equal("Off", model.Auto.State);
+        Assert.DoesNotContain(model.Auto.Choices, c => c.Value == "custom");
+        Assert.Equal(("low-power", "performance"), (model.Auto.Battery?.Value, model.Auto.Mains?.Value));
+        Assert.False(model.TurnOffAuto.CanExecute(null));
+
+        window.GetVisualDescendants().OfType<ComboBox>().Last().SelectedItem = model.Auto.Choices[1];
+        await model.ReadStatusAsync();
+        Assert.Equal("balanced", model.Auto.Mains?.Value);
+        model.TurnOnAuto.Execute(null);
+        await Idle(model);
+
+        Assert.Equal("On: Low power on battery, Balanced on mains", model.Auto.State);
+        Assert.Contains("power-profiles-daemon", model.Auto.Note);
+        Assert.Equal("Low power", model.ModeText);
+        Assert.False(model.TurnOnAuto.CanExecute(null));
+
+        model.Auto.Battery = model.Auto.Choices[1];
+        Assert.True(model.Auto.IsEdited);
+        Assert.StartsWith("On: Low power", model.Auto.State);
+
+        model.TurnOffAuto.Execute(null);
+        await Idle(model);
+        Assert.Equal("Off", model.Auto.State);
+        Assert.Equal(["auto on battery=low-power mains=balanced", "auto off"], backend.Commands);
+    });
+
+    [Fact]
     public Task AsksBeforeKeepingATrial() => InWindow(Demo.Laptop, async (window, model, backend) =>
     {
         model.SelectedPage = Page.Gpu;
@@ -233,7 +266,7 @@ public class WindowTests
             model.SelectedPage = page;
             await Until(() => page != Page.Gpu || model.HasGpuSettings);
             window.UpdateLayout();
-            foreach (var control in window.GetVisualDescendants().OfType<Control>().Where(c => c is Slider or NumericUpDown or ProgressBar && c.IsEffectivelyVisible))
+            foreach (var control in window.GetVisualDescendants().OfType<Control>().Where(c => c is Slider or NumericUpDown or ComboBox or ProgressBar && c.IsEffectivelyVisible))
                 Assert.False(string.IsNullOrEmpty(AutomationProperties.GetName(control)), $"{control} on {page}");
         }
     });

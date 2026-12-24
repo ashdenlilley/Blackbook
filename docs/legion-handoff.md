@@ -29,6 +29,7 @@ The projects target .NET 9. With only a newer SDK, set `DOTNET_ROLL_FORWARD=Majo
 6. **CPU voltage.** Only if step 1 lists no problems: `sudo blackbook cpu-voltage -10`, without an answer first. Check that it reads back, that the undo restores it, and what sleep does to it. If it is locked, look for a setting for undervolt protection in the BIOS. Do not downgrade the BIOS for it without asking the owner.
 7. **Window.** Check the password prompt, whether it asks again within a few minutes, dark and light, and that closing the window during a trial undoes it.
 8. **Sleep and wake,** then compare `status` with the one from before.
+   Then `sudo blackbook auto on`: remove and connect the charger, choose another mode with Fn+Q and check that it stays for some minutes, change the charger during sleep, and restart. Follow it with `journalctl -fu blackbook-auto`. Repeat with a USB-C charger under a heavy load, and save `grep . /sys/class/power_supply/*/{type,scope,online,status}` for battery, charger and USB-C: if no adapter is `online` with USB-C, the mode may switch back and forth. Also check whether a mode chosen by hand survives sleep and hibernation by itself. On Fedora, look for SELinux denials.
 9. **Battery.** `blackbook measure` on Linux and `llt measure` on Windows, following the rules in linux.md.
    **Compile time.** Run the example under "Time a command" in linux.md on both systems. On Linux, compare the temperature with `sensors`. On Windows, run `llt time` once in a normal and once in an administrator terminal: the first should say why there is no temperature, the second should show the value and the power mode that the app shows. If a normal terminal shows them as well, correct linux.md. Try Ctrl+C on both.
 10. **Fans, last and with the owner present.** First see in step 1 whether `target` exists at all. Agree on the way out above before the first write.
@@ -36,7 +37,7 @@ The projects target .NET 9. With only a newer SDK, set `DOTNET_ROLL_FORWARD=Majo
 ## Not built
 
 - Fan control: waits for step 10. The driver takes one speed per fan, not a curve, so a curve also needs a background service that fails safe. The other route is [LenovoLegionLinux](https://github.com/johnfanv2/LenovoLegionLinux), a separate kernel module that writes the firmware's own curve and lists the 16IRX8H with BIOS KWCN54WW. Compare both first. Its code is GPL-2.0, so call it rather than copy it, and Secure Boot only loads it when it is signed.
-- Tuning at startup and automatic profiles for battery and mains: wait for values that proved stable here.
+- Limits, GPU and CPU voltage at startup or for battery and mains: wait for values that proved stable here. `auto` only switches the power mode; its `/etc/blackbook/auto.conf` has a section for each power source where they could go.
 - The E-core voltage of the CPU: left alone.
 
 ## Known doubts to settle

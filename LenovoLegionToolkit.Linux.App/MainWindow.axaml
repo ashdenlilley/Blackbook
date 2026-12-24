@@ -128,6 +128,28 @@
               </StackPanel>
             </Border>
 
+            <Border Classes="card" IsVisible="{Binding Auto.HasChoices}">
+              <StackPanel Spacing="12">
+                <WrapPanel ItemSpacing="10">
+                  <TextBlock Classes="heading" Text="Automatic modes" />
+                  <Border Classes="pill" IsVisible="{Binding Auto.IsEdited}"><TextBlock Text="Not applied" /></Border>
+                </WrapPanel>
+                <TextBlock Classes="text" Text="{Binding Auto.State}" />
+                <TextBlock Classes="muted" Text="Sets the mode when the charger is connected or removed, and at startup. A mode that you choose yourself stays until then. The Custom mode is left alone." />
+                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8" IsEnabled="{Binding CanChange}">
+                  <TextBlock Classes="text" Text="On battery" VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding Auto.Choices}" SelectedItem="{Binding Auto.Battery}" AutomationProperties.Name="Power mode on battery" />
+                  <TextBlock Grid.Row="1" Classes="text" Text="On mains" VerticalAlignment="Center" />
+                  <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Auto.Choices}" SelectedItem="{Binding Auto.Mains}" AutomationProperties.Name="Power mode on mains" />
+                </Grid>
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                  <Button Classes="primary" Content="{Binding Auto.TurnOnText}" Command="{Binding TurnOnAuto}" AutomationProperties.Name="{Binding Auto.TurnOnText, StringFormat='{}{0} automatic modes'}" />
+                  <Button Content="Turn off" Command="{Binding TurnOffAuto}" AutomationProperties.Name="Turn off automatic modes" />
+                </WrapPanel>
+                <TextBlock Classes="muted" Text="{Binding Auto.Note}" IsVisible="{Binding Auto.Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+            </Border>
+
             <Border Classes="card">
               <StackPanel Spacing="12">
                 <TextBlock Classes="heading" Text="Power limits" />

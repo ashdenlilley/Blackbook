@@ -48,7 +48,7 @@ public static class Trial
             }).GetAwaiter().GetResult();
 
         var kept = result == TuningTrialResult.Kept;
-        Say(kept ? "Kept. A restart clears it." : Undone);
+        Say(kept ? "Kept. A restart clears it, unless you save it with \"blackbook tuning save\"." : Undone);
         return kept;
 
         void Undo(PosixSignalContext context)

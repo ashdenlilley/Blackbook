@@ -20,9 +20,9 @@ public static class Elevation
 
     // The helper of "run" can do no more than "mode" twice.
     public static string? Refusal(string[] args, string? pkexecUser) =>
-        pkexecUser is null || args is [ModeRun.Helper, _] or ["auto", "on" or "off", ..] || (args.FirstOrDefault() is { } command && Allowed.Contains(command))
+        pkexecUser is null || args is [ModeRun.Helper, _] or ["auto", "on" or "off", ..] || TuningCommands.IsChange(args) || (args.FirstOrDefault() is { } command && Allowed.Contains(command))
             ? null
-            : $"Only these commands may run through pkexec: {string.Join(", ", Allowed)}, auto on, auto off. Run the others without it.";
+            : $"Only these commands may run through pkexec: {string.Join(", ", Allowed)}, auto on, auto off, tuning save, tuning load, tuning off. Run the others without it.";
 
     /// <summary>The installed tool as root, with its input and output on pipes.</summary>
     public static ProcessStartInfo Command(string[] args)

@@ -169,6 +169,48 @@ public class WindowTests
     });
 
     [Fact]
+    public Task SavesForgetsAndLoadsTuning() => InWindow(Demo.Laptop, async (window, model, backend) =>
+    {
+        backend.ChangeMode("custom");
+        model.SelectedPage = Page.Startup;
+        await Until(() => model.Service.State == "Running, and starts with the laptop");
+        window.UpdateLayout();
+        var limits = model.Service.Items.Single(i => i.Name == "limits");
+        Assert.Equal("Nothing saved", limits.Values);
+        Assert.False(limits.Forget.CanExecute(null) || model.LoadTuning.CanExecute(null));
+
+        limits.Save.Execute(null);
+        await Idle(model);
+        Assert.Contains("ppt_pl1_spl=", limits.Values);
+        Assert.True(limits.IsSaved);
+        model.LoadTuning.Execute(null);
+        await Idle(model);
+        Assert.Contains("oaded", limits.State);
+        limits.Forget.Execute(null);
+        await Idle(model);
+        Assert.Equal("Nothing saved", limits.Values);
+        Assert.Equal(["tuning save limits", "tuning load", "tuning off limits"], backend.Commands);
+    });
+
+    [Fact]
+    public Task SaysOnTheFirstPageThatTuningWasSkippedOrTheServiceIsOff() => InWindow(Demo.Laptop, async (_, model, backend) =>
+    {
+        Assert.Equal(Page.Overview, model.SelectedPage);
+        await model.ReadStatusAsync();
+        Assert.Null(model.Service.Note);
+
+        backend.Laptop.Put(SavedTuning.File, new SavedTuning(null, null, -30).ToText().TrimEnd());
+        backend.Laptop.Put(TuningState.SkipFile, "the laptop froze");
+        await model.ReadStatusAsync();
+        Assert.Contains("sudo blackbook tuning load", model.Service.Note);
+
+        backend.Laptop.Put(ServiceState.Processes, "");
+        await model.ReadStatusAsync();
+        Assert.StartsWith("The background service is NOT running", model.Service.Note);
+        Assert.Contains("NOT running", model.Service.State);
+    });
+
+    [Fact]
     public Task AsksBeforeKeepingATrial() => InWindow(Demo.Laptop, async (window, model, backend) =>
     {
         model.SelectedPage = Page.Gpu;

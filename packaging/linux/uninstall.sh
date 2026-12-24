@@ -3,7 +3,7 @@
 set -euo pipefail
 
 main() {
-  local root=${DESTDIR:-} answer file target
+  local root=${DESTDIR:-} answer file
   local opt=$root/opt/blackbook link=$root/usr/local/bin/blackbook
 
   if [ -z "$root" ] && [ "$(id -u)" != 0 ]; then
@@ -12,7 +12,7 @@ main() {
   fi
 
   echo "Settings that you changed stay active. To get the normal power settings back, run \"sudo blackbook reset\" first."
-  echo "GPU tuning and CPU voltage changes end with the next restart."
+  echo "GPU tuning and CPU voltage changes end with the next restart. Saved tuning and automatic modes are forgotten."
   if [ "${1:-}" != --yes ]; then
     read -r -p "Remove Blackbook now? [y/N] " answer || answer=
     if [[ $answer != [yY]* ]]; then
@@ -21,18 +21,19 @@ main() {
     fi
   fi
 
-  # Everything that "blackbook auto on" made; without help of the program, which may be broken. The rule first, so that nothing starts the service again.
-  rm -f "$root/etc/udev/rules.d/90-blackbook-auto.rules"{,.new}
-  if [ -z "$root" ] && [ -e /etc/systemd/system/blackbook-auto.service ]; then
-    udevadm control --reload || true
-    systemctl disable --now blackbook-auto.service || true
+  local units=(blackbook-service.service blackbook-sleep.service)
+  if [ -z "$root" ] && [ -d /run/systemd/system ]; then
+    systemctl disable --now "${units[@]}" || true
   fi
-  for target in suspend hibernate hybrid-sleep suspend-then-hibernate; do
-    rm -f "$root/etc/systemd/system/$target.target.wants/blackbook-auto.service"
-  done
-  rm -f "$root/etc/systemd/system/blackbook-auto.service"{,.new} "$root/etc/blackbook/auto.conf"{,.new} "$root/run/blackbook/auto-source"{,.new}
-  rmdir "$root/etc/blackbook" "$root/run/blackbook" 2>/dev/null || true
-  if [ -z "$root" ] && [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
+  rm -f "$root/etc/systemd/system/multi-user.target.wants/${units[0]}" "$root/etc/systemd/system/sleep.target.wants/${units[1]}"
+  for file in "${units[@]}"; do rm -f "$root/etc/systemd/system/$file"{,.new}; done
+  if [ -z "$root" ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    systemctl reset-failed "${units[@]}" 2>/dev/null || true
+  fi
+  rm -f "$root/etc/modules-load.d/blackbook.conf"{,.new}
+  # Only Blackbook writes to these folders.
+  rm -rf "$root/etc/blackbook" "$root/var/lib/blackbook" "$root/run/blackbook"
 
   if [ "$(readlink "$link" 2>/dev/null)" = /opt/blackbook/blackbook ]; then rm -f "$link"; fi
   rm -f "$root/usr/local/share/applications/blackbook.desktop" "$root/usr/share/polkit-1/actions/local.blackbook.policy"

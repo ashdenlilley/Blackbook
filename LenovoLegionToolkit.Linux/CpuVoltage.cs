@@ -84,6 +84,56 @@ public static class CpuVoltage
         return Trial.Run(TuningKind.CpuVoltage, () => Apply(mailbox, changes), () => Undo(mailbox, changes), input, output, time, stop) ? 0 : 1;
     }
 
+    /// <summary>Returns the offset that is active on core and cache, or throws why there is none to save.</summary>
+    public static int ReadForSaving(Sysfs sysfs)
+    {
+        var state = Read(sysfs, out _);
+        if (state.Problems.Count > 0)
+            throw new CommandException(string.Join(Environment.NewLine, state.Problems));
+        if (state.CoreMillivolts != state.CacheMillivolts)
+            throw new CommandException("The core and the cache have different offsets. Set one with \"blackbook cpu-voltage\" first.");
+        return state.CoreMillivolts is < 0 and >= Lowest and var offset
+            ? offset
+            : throw new CommandException($"The offset is {state.CoreMillivolts} mV, and only {Lowest} to -1 mV can be saved.");
+    }
+
+    /// <summary>Sets a saved offset without a trial, but with the same checks and in the same small steps.</summary>
+    /// <param name="beforeWrite">Runs once before the first write, and not at all when the offset is already active.</param>
+    /// <returns>Whether anything was written.</returns>
+    public static bool Load(int target, Sysfs sysfs, Action beforeWrite)
+    {
+        if (target is >= 0 or < Lowest)
+            throw new CommandException($"{target} mV is not between {Lowest} and -1 mV");
+
+        var state = Read(sysfs, out var settings);
+        if (state.Problems.Count > 0)
+            throw new CommandException(string.Join(' ', state.Problems));
+
+        var mailbox = new VoltageMailbox(sysfs.Msr);
+        var original = Planes.Zip(settings, (plane, previous) => new Change(plane, previous, previous.WithOffset(target))).ToArray();
+        if (original.All(c => c.Value == c.Previous))
+            return false;
+
+        beforeWrite();
+        try
+        {
+            while (true)
+            {
+                var step = Planes.Zip(settings, (plane, previous) => new Change(plane, previous, previous.WithOffset(Math.Max(target, previous.Millivolts - MaxStep))))
+                    .Where(c => c.Value != c.Previous).ToArray();
+                if (step.Length == 0)
+                    return true;
+                Apply(mailbox, step);
+                settings = Planes.Select(p => mailbox.Read(p.Index)).ToArray();
+            }
+        }
+        catch (Exception e) when (e is CommandException or IOException)
+        {
+            // A step that failed was undone; the steps before it were not.
+            throw new CommandException($"{e.Message} {Restore(mailbox, original) ?? "The offsets from before are active."}");
+        }
+    }
+
     private static void Apply(VoltageMailbox mailbox, IReadOnlyList<Change> changes)
     {
         var attempted = new Stack<Change>();

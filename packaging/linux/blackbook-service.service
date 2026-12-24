@@ -1,0 +1,60 @@
+[Unit]
+Description=Power modes and saved tuning of this laptop (Blackbook)
+# power-profiles-daemon starts after multi-user.target, so waiting for it here would never end. The service corrects the
+# mode that it sets at its start instead.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+ExecStart=/opt/blackbook/blackbook service run
+Restart=always
+RestartSec=1
+RestartSteps=5
+RestartMaxDelaySec=30
+WatchdogSec=2min
+TimeoutStartSec=60
+TimeoutStopSec=60
+SyslogIdentifier=blackbook
+
+StateDirectory=blackbook
+RuntimeDirectory=blackbook
+RuntimeDirectoryPreserve=yes
+ConfigurationDirectory=blackbook
+ReadOnlyPaths=/etc/blackbook
+UMask=0022
+
+# It writes to /sys, so ProtectKernelTunables is left out, and .NET compiles at run time, so MemoryDenyWriteExecute is too.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+KeyringMode=private
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# The msr driver asks for the second one, the NVIDIA driver for the first.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO
+# The registers of the first CPU, and nvidia0, nvidia-modeset and nvidiactl. By number, because they may appear later.
+DevicePolicy=closed
+DeviceAllow=/dev/char/202:0 rw
+DeviceAllow=/dev/char/195:0 rw
+DeviceAllow=/dev/char/195:254 rw
+DeviceAllow=/dev/char/195:255 rw
+
+# For less memory.
+Environment=DOTNET_TieredPGO=0 DOTNET_gcConcurrent=0 DOTNET_EnableDiagnostics=0
+
+[Install]
+WantedBy=multi-user.target
+Also=blackbook-sleep.service

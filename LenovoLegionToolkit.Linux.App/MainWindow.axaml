@@ -67,6 +67,10 @@
               <TextBlock Classes="text" Text="{Binding ChangesUnavailable}" />
             </Border>
 
+            <Border Classes="card" IsVisible="{Binding Service.Note, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Classes="text" Text="{Binding Service.Note}" />
+            </Border>
+
             <Border Classes="card" IsVisible="{Binding HasStatus}">
               <Panel>
                 <StackPanel Spacing="6" IsVisible="{Binding !HasBattery}">
@@ -135,7 +139,7 @@
                   <Border Classes="pill" IsVisible="{Binding Auto.IsEdited}"><TextBlock Text="Not applied" /></Border>
                 </WrapPanel>
                 <TextBlock Classes="text" Text="{Binding Auto.State}" />
-                <TextBlock Classes="muted" Text="Sets the mode when the charger is connected or removed, and at startup. A mode that you choose yourself stays until then. The Custom mode is left alone." />
+                <TextBlock Classes="muted" Text="Sets the mode when the charger is connected or removed, and at startup. A mode that you choose yourself stays until then. A Custom mode that you chose yourself is left alone; it is only offered here when its limits are saved." />
                 <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8" IsEnabled="{Binding CanChange}">
                   <TextBlock Classes="text" Text="On battery" VerticalAlignment="Center" />
                   <ComboBox Grid.Column="1" ItemsSource="{Binding Auto.Choices}" SelectedItem="{Binding Auto.Battery}" AutomationProperties.Name="Power mode on battery" />
@@ -203,7 +207,7 @@
                     <Button Content="Remove maximum clock" Command="{Binding RemoveMaxClock}" IsVisible="{Binding HasMaxClock}" />
                     <Button Content="Reset GPU tuning" Command="{Binding ResetGpu}" />
                   </WrapPanel>
-                  <TextBlock Classes="muted" Margin="0,12,0,0" Text="New values are undone after 30 seconds unless you keep them. Kept values are lost at a restart, and possibly when the GPU sleeps. To undervolt, raise the core offset and set a maximum clock, which the driver cannot report back. The memory offset counts double: 1000 raises the memory clock by about 500 MHz." />
+                  <TextBlock Classes="muted" Margin="0,12,0,0" Text="New values are undone after 30 seconds unless you keep them. Kept values are lost at a restart unless you save them on the Startup page, and possibly when the GPU sleeps. To undervolt, raise the core offset and set a maximum clock, which the driver cannot report back. The memory offset counts double: 1000 raises the memory clock by about 500 MHz." />
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -292,6 +296,46 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Classes="muted" Text="The firmware controls the fans; Blackbook only shows their speed." />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Startup">
+        <ScrollViewer Classes="page">
+          <StackPanel Classes="page">
+            <TextBlock Classes="title" Text="Startup" />
+            <Border Classes="card">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="heading" Text="Background service" />
+                  <TextBlock Classes="text" Text="{Binding Service.State}" />
+                  <TextBlock Classes="muted" Text="Follows the automatic modes and loads the saved tuning at each start and after sleep." />
+                  <TextBlock Classes="text" Text="{Binding Service.Note}" IsVisible="{Binding Service.Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Load now" Command="{Binding LoadTuning}" VerticalAlignment="Top" AutomationProperties.Name="Load the saved tuning now" />
+              </Grid>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="heading" Text="Saved tuning" />
+                <TextBlock Classes="muted" Text="Save only values that have been stable for days. Saving takes what is active now. After a freeze, the next start skips them once." />
+                <ItemsControl ItemsSource="{Binding Service.Items}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="app:SavedItem">
+                      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,8">
+                        <StackPanel Spacing="2">
+                          <TextBlock Classes="text" Text="{Binding Label}" FontWeight="SemiBold" />
+                          <TextBlock Classes="text" Text="{Binding Values}" />
+                          <TextBlock Classes="muted" Text="{Binding State}" IsVisible="{Binding State, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Save active values" Command="{Binding Save}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label, StringFormat='Save the active values: {0}'}" />
+                        <Button Grid.Column="2" Content="Forget" Command="{Binding Forget}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label, StringFormat='Forget the saved values: {0}'}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
               </StackPanel>
             </Border>
           </StackPanel>

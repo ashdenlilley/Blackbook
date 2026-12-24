@@ -29,5 +29,10 @@ public class Backend
     /// <summary>Safe in this process: it opens neither the GPU nor its driver library.</summary>
     public virtual GpuUsers ReadGpuUsers() => GpuUsers.Read(_sysfs);
 
+    public virtual VrrReading ReadVrr() => new Vrr().Read(_sysfs);
+
+    /// <summary>For settings that belong to the user's own session, and so need no password.</summary>
+    public virtual CommandRun ChangeAsUser(IReadOnlyList<string> args) => CommandRun.Start(Elevated.Read(args), isTrial: false);
+
     public virtual CommandRun Change(IReadOnlyList<string> args, bool isTrial) => CommandRun.Start(Elevated.Change(args), isTrial);
 }

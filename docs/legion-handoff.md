@@ -39,6 +39,7 @@ The projects target .NET 9. With only a newer SDK, set `DOTNET_ROLL_FORWARD=Majo
    - With harmless saved values, hold the power button until the laptop is off. The next start must skip them and say so in the window, the one after that must load them. Do the same with a normal shutdown: nothing may be skipped. Try `blackbook.safe=1` once.
 9. **Battery.** `blackbook measure` on Linux and `llt measure` on Windows, following the rules in linux.md.
    **Compile time.** Run the example under "Time a command" in linux.md on both systems. On Linux, compare the temperature with `sensors`. On Windows, run `llt time` once in a normal and once in an administrator terminal: the first should say why there is no temperature, the second should show the value and the power mode that the app shows. If a normal terminal shows them as well, correct linux.md. Try Ctrl+C on both.
+   **Variable refresh rate.** In Kubuntu, run `blackbook vrr` in hybrid mode and, if the BIOS offers it, with only the NVIDIA GPU. Save the output: is it supported, and does it name the right GPU? Set each policy and check that the display settings of Plasma agree, that 240 Hz, scale and an external screen stay as they were, and that the policy survives a restart. Look for flicker for some minutes with `always`, on the desktop and in a full-screen video. With the Intel GPU, save `sudo bash -c 'tail -n +1 /sys/kernel/debug/dri/*/eDP-1/i915_{psr_status,drrs_type}'` for `never` and `always` on an idle desktop: it shows whether the screen has panel self refresh or an automatic lower rate, which `always` turns off. Then measure as linux.md describes, and write the result there.
 10. **Fans, last and with the owner present.** First see in step 1 whether `target` exists at all. Agree on the way out above before the first write.
 
 ## Not built
@@ -49,6 +50,7 @@ The projects target .NET 9. With only a newer SDK, set `DOTNET_ROLL_FORWARD=Majo
 
 ## Known doubts to settle
 
+- `blackbook vrr` was tested with KWin 6.7.5 and kscreen-doctor from Kubuntu 26.10 on virtual screens. KWin's virtual screens do not offer variable refresh rate, so KWin was patched to claim it. No real panel, driver or varying rate was involved.
 - NVML cannot report a clock cap. Blackbook remembers its own in `/run/blackbook/gpu-max-clock`.
 - That a memory offset counts double comes from users, not from NVIDIA.
 - Writing the CPU voltage through the first CPU is assumed to reach all cores.

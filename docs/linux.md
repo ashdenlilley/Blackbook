@@ -36,7 +36,7 @@ To remove all these files, run `sudo blackbook reset` if you want the normal pow
 
 Open *Blackbook* from the applications menu, or run `/opt/blackbook/blackbook-app`. It follows the dark or light setting of the desktop.
 
-- It runs as you, never as root. Each change runs the installed `blackbook` through `pkexec`, which asks for your password and shows the exact command. In your own local session the system may remember the password for a few minutes. Only commands that change settings can run this way.
+- It runs as you, never as root. Each change, except for variable refresh rate, runs the installed `blackbook` through `pkexec`, which asks for your password and shows the exact command. The password dialog belongs to the desktop; KDE Plasma and GNOME bring their own. In your own local session the system may remember the password for a few minutes. Only commands that change settings can run this way.
 - It shows values that were read back from the laptop. A value that you moved but did not apply is marked *Not applied*.
 - GPU and CPU voltage changes are tried for 30 seconds. Unless you choose *Keep*, they are undone, also when the window closes or crashes.
 - The status is read every 3 seconds, but not while minimised. The GPU is read only when you open its page, ask for it or change it, so that it can sleep. The list of programs that use it is read without waking it. Reading the CPU voltage needs your password.
@@ -150,6 +150,49 @@ This sets the `performance` mode, or the one you name, runs the command and sets
 - After a power loss, a crash of the system or a killed helper, nothing restores the mode. Check `blackbook status`.
 - `--dry-run` before the `--` shows what would happen. Everything after the `--` belongs to the command.
 - The exit code is 1 when Blackbook refuses, 127 when the command is not found and 126 when it cannot be started.
+
+## Variable refresh rate
+
+```bash
+blackbook vrr                   # show support, policy and refresh rate
+blackbook vrr automatic         # or always, or never
+```
+
+This is for the built-in screen in KDE Plasma on Wayland, which Kubuntu uses. Run it without `sudo`; the *Power* page of the window has the same choice and needs no password. It changes only this policy, never the refresh rate, the resolution or another screen, and KWin keeps it after a restart. It is *Adaptive sync* in the display settings of Plasma.
+
+| Policy | When the rate varies |
+| --- | --- |
+| `never` | Not at all. KWin starts with this for a new screen. |
+| `automatic` | Only while the active window is full screen, such as a game or a video. A KWin window rule for *Adaptive sync* can add or exclude an application. |
+| `always` | On the desktop too. |
+
+`not supported` means that KWin does not see the capability. It cannot tell whether the screen or its driver is the reason. `blackbook vrr` also says when the screen runs below its highest rate, and which GPU drives it.
+
+### What it does for the battery
+
+**Do not count on longer battery life.** `automatic` saves nothing on an idle desktop, because the desktop is not a full-screen window. Use it for smoother games. `always` can save a little, or nothing, or cost some, and only measuring shows which:
+
+- With every policy, KWin draws nothing while nothing on the screen changes. Variable refresh rate can only save power in the screen and in sending the same picture to it again and again.
+- With `always`, an unchanged picture is repeated at the lowest rate that the screen supports instead of 240 times a second. Moving the pointer, an animation or a video raises the rate again. The settings still show 240 Hz.
+- When the Intel GPU drives the screen, its Linux driver (as of Linux 7.3) has two power savers of its own for a picture that does not change: panel self refresh, and a lower rate after a second. It turns both off while variable refresh rate is on. If this screen supports one of them, `always` can use more power than `never`.
+- When the NVIDIA GPU drives the screen, that GPU has to stay awake. That usually matters far more than the refresh rate, so set the graphics mode to hybrid for battery use. NVIDIA does not document what its driver saves with variable refresh rate.
+- The brightness of the backlight is not affected.
+
+To measure it, follow the rules of [Measure battery drain](#measure-battery-drain). Use an idle desktop, do not touch the mouse, and keep 240 Hz. Repeat each policy, alternating:
+
+```bash
+blackbook vrr never  && blackbook measure --label "vrr never"  --minutes 15
+blackbook vrr always && blackbook measure --label "vrr always" --minutes 15
+blackbook compare "vrr never" "vrr always"
+```
+
+Keep `always` only if it wins clearly in every pair and the screen does not flicker. Otherwise use `automatic`, or `never` if you play no games.
+
+### Flicker
+
+- The brightness of a screen can change slightly with its rate, which shows as flicker when the rate jumps. The [kernel](https://docs.kernel.org/gpu/drm-kms.html#variable-refresh-properties) and [KWin's developers](https://bugs.kde.org/show_bug.cgi?id=477016) describe this. `always` makes it more likely, because a desktop has no steady rate.
+- On [a laptop with the same processor, an RTX 4060 and a 240 Hz screen](https://bugs.kde.org/show_bug.cgi?id=509302), the built-in screen blinked in some full-screen programs with NVIDIA driver 570 until adaptive sync was turned off. KWin's developers blame the driver. Newer drivers may behave differently.
+- If the screen flickers or goes black, run `blackbook vrr never`.
 
 ## Fans
 

@@ -36,6 +36,9 @@ public static class Program
           blackbook gpu users [--json]        Show which programs have the NVIDIA GPU open; does not wake it
           blackbook cpu-voltage [--json]      Show the CPU voltage offsets and locks; needs root
           blackbook cpu-voltage <mV>|reset    Lower the core and cache voltage, such as -30, or undo it
+          blackbook vrr                       Show the variable refresh rate of the built-in screen
+          blackbook vrr automatic|always|never
+                                              Set when it is used; KDE Plasma on Wayland only, without sudo
           blackbook reset                     Firmware default limits, then the balanced mode, then "gpu reset"
           blackbook measure --label <text> [--minutes <n>] [--file <path>]
                                               Measure the battery drain and save the result
@@ -52,7 +55,7 @@ public static class Program
           --version   Show the version
           --help      Show this help
 
-        "status" lists the names and values that this laptop accepts. Changes need root.
+        "status" lists the names and values that this laptop accepts. Changes need root, except for "vrr".
         "run" runs the command as you, not as root, and returns its exit code. It asks for the password
         once, at the start, and sets the previous mode again however the command ends.
         "gpu" undoes the change after 30 seconds unless you type "keep". core and memory are offsets.
@@ -87,7 +90,7 @@ public static class Program
         return Run(args, new Sysfs(), Console.Out, Console.Error, Console.In, stop: stop.Token);
     }
 
-    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default, Func<string, INvidiaGpu>? openGpu = null, ModeRun? modeRun = null, AutoMode? autoMode = null)
+    public static int Run(string[] args, Sysfs sysfs, TextWriter output, TextWriter error, TextReader? input = null, TimeProvider? time = null, CancellationToken stop = default, Func<string, INvidiaGpu>? openGpu = null, ModeRun? modeRun = null, AutoMode? autoMode = null, Vrr? vrr = null)
     {
         openGpu ??= Nvml.Open;
         try
@@ -121,6 +124,8 @@ public static class Program
                     return ModeRun.Hold(name, sysfs, output, (modeRun ?? new()).WaitForCaller, stop);
                 case ["auto", .. var options]:
                     return (autoMode ?? new()).Run(options, dryRun, sysfs, output) ?? WrongUsage();
+                case ["vrr", .. var options]:
+                    return (vrr ?? new()).Run(options, dryRun, sysfs, output) ?? WrongUsage();
                 case ["limits", .. var limits] when limits.Length > 0 && limits.All(l => l.Contains('=')):
                     var planned = PlanLimits(sysfs, limits);
                     return TuningState.ByHand(sysfs, dryRun, () =>

@@ -154,6 +154,23 @@
               </StackPanel>
             </Border>
 
+            <Border Classes="card" DataContext="{Binding Vrr}">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="heading" Text="Variable refresh rate" />
+                    <TextBlock Classes="text" Text="{Binding State}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Read again" Command="{Binding ReadAgain}" VerticalAlignment="Top" AutomationProperties.Name="Read the variable refresh rate again" />
+                </Grid>
+                <TextBlock Classes="muted" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ItemsControl ItemsSource="{Binding Choices}" Margin="0,0,-8,-8" IsVisible="{Binding CanChoose}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock Classes="muted" IsVisible="{Binding CanChoose}" Text="Automatic uses it only while the active window is full screen, such as a game. Always also uses it on the desktop, where some screens flicker. Do not expect longer battery life without measuring it. No password is needed." />
+              </StackPanel>
+            </Border>
+
             <Border Classes="card">
               <StackPanel Spacing="12">
                 <TextBlock Classes="heading" Text="Power limits" />

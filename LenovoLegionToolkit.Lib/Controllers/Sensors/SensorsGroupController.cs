@@ -51,6 +51,9 @@ public class SensorsGroupController : IDisposable
 
     private volatile bool _isResetting;
     private bool _dgpuHardwareSkipped;
+    private long _nvidiaHardwareVersion;
+    private long _discoveredNvidiaHardwareVersion;
+    private string? _nvidiaGpuInstanceId;
 
     public float GetCpuFrequency(HardwareSensorSnapshot snapshot)
     {
@@ -74,6 +77,7 @@ public class SensorsGroupController : IDisposable
 
     private string _cachedCpuName = string.Empty;
     private (IHardware? Hardware, string? Name) _cachedGpuName;
+    private (string? InstanceId, string? Name) _cachedSleepingNvidiaGpuName;
 
     private readonly Lock _hardwareLock = new();
     private readonly Lock _configLock = new();
@@ -84,12 +88,16 @@ public class SensorsGroupController : IDisposable
     private const int MIN_UPDATE_INTERVAL_MS = 100;
 
     private readonly Dictionary<object, SensorSubscription> _subscribers = [];
+    private readonly SemaphoreSlim _gpuOwnershipGate = new(1, 1);
     private CancellationTokenSource? _producerCts;
     private Task? _producerTask;
+    private volatile bool _hasGpuSubscribers;
+    private volatile bool _ownsGpuController;
     public event Action<HardwareSensorSnapshot>? SensorsUpdated;
 
     private readonly GPUController _gpuController = IoCContainer.Resolve<GPUController>();
     private readonly HybridModeFeature _hybridModeFeature = IoCContainer.Resolve<HybridModeFeature>();
+    private readonly ApplicationSettings _applicationSettings = IoCContainer.Resolve<ApplicationSettings>();
 
     private readonly struct SensorSubscription(TimeSpan interval, HardwareUpdateScope scope)
     {
@@ -238,6 +246,7 @@ public class SensorsGroupController : IDisposable
             {
                 _computer = new Computer
                 {
+                    ShouldPauseNvidiaPolling = _hybridModeFeature.ShouldKeepDGPUAsleep,
                     IsCpuEnabled = true,
                     IsGpuEnabled = true,
                     IsMemoryEnabled = true,
@@ -247,6 +256,8 @@ public class SensorsGroupController : IDisposable
                     IsStorageEnabled = true
                 };
 
+                _computer.HardwareAdded += OnHardwareChanged;
+                _computer.HardwareRemoved += OnHardwareChanged;
                 _computer.Open();
 
                 var dgpuEjectInProgress = IsDgpuEjectInProgress();
@@ -255,14 +266,19 @@ public class SensorsGroupController : IDisposable
                     _computer.Accept(new UpdateVisitor());
                 }
 
-                PopulateHardware(updateSensors: dgpuEjectInProgress);
+                PopulateHardware(updateSensors: !dgpuEjectInProgress);
                 DiscoverHardware();
             }
             catch (Exception ex)
             {
                 Log.Instance.Trace($"GetHardware failed: {ex}");
-                _computer?.Close();
-                _computer = null;
+                if (_computer is { } computer)
+                {
+                    computer.HardwareAdded -= OnHardwareChanged;
+                    computer.HardwareRemoved -= OnHardwareChanged;
+                    computer.Close();
+                    _computer = null;
+                }
                 _hardware.Clear();
                 throw;
             }
@@ -270,9 +286,27 @@ public class SensorsGroupController : IDisposable
         }
     }
 
+    private void OnHardwareChanged(IHardware hardware)
+    {
+        if (hardware.HardwareType == HardwareType.GpuNvidia)
+            Interlocked.Increment(ref _nvidiaHardwareVersion);
+    }
+
+    private bool RefreshNvidiaHardwareIfNeeded(Computer computer, long hardwareVersion)
+    {
+        if (hardwareVersion == _discoveredNvidiaHardwareVersion)
+            return false;
+
+        _hardware.RemoveAll(h => h.HardwareType == HardwareType.GpuNvidia);
+        _hardware.AddRange(computer.Hardware.Where(h => h.HardwareType == HardwareType.GpuNvidia));
+        _discoveredNvidiaHardwareVersion = hardwareVersion;
+        return true;
+    }
+
     private void DiscoverHardware()
     {
         _cachedGpuName = default;
+        _cachedSleepingNvidiaGpuName = default;
 
         foreach (var provider in _allProviders)
         {
@@ -350,6 +384,22 @@ public class SensorsGroupController : IDisposable
         return name;
     }
 
+    private string? GetSleepingNvidiaGpuName()
+    {
+        var instanceId = Volatile.Read(ref _nvidiaGpuInstanceId);
+        if (!string.IsNullOrWhiteSpace(instanceId) && _cachedSleepingNvidiaGpuName.InstanceId == instanceId)
+            return _cachedSleepingNvidiaGpuName.Name;
+
+        var rawName = Devices.GetNvidiaGpuName(instanceId, out var resolvedId);
+        Volatile.Write(ref _nvidiaGpuInstanceId, resolvedId);
+
+        var stripped = string.IsNullOrWhiteSpace(rawName) ? null : StripName(rawName);
+        if (!string.IsNullOrWhiteSpace(resolvedId) && !string.IsNullOrWhiteSpace(stripped))
+            _cachedSleepingNvidiaGpuName = (resolvedId, stripped);
+
+        return stripped;
+    }
+
     #endregion
 
     #region GPU Selection
@@ -383,6 +433,12 @@ public class SensorsGroupController : IDisposable
             return;
         }
 
+        if (!preferIgpu && _isDgpuConnected && !IsDgpuEjectInProgress() && GetSleepingNvidiaGpuName() is { } sleepingName)
+        {
+            Log.Instance.Trace($"Selected dGPU is sleeping — keeping inactive dGPU card instead of falling back to iGPU. [dGPU={sleepingName}]");
+            return;
+        }
+
         Log.Instance.Trace($"Selected GPU is unavailable — falling back. [selected={(preferIgpu ? "iGPU" : "dGPU")}, used={(selection.IsIgpu ? "iGPU" : "dGPU")}, hardware={selection.Hardware?.Name ?? "<null>"}]");
     }
 
@@ -393,6 +449,7 @@ public class SensorsGroupController : IDisposable
     public void NeedRefreshHardware(string hardwareId)
     {
         if (!IsLibreHardwareMonitorInitialized() || _computer == null || hardwareId != HARDWARE_ID_NVIDIA_GPU) return;
+        if (IsDgpuEjectInProgress() || Devices.GetNvidiaGpuKernelPowerState(null, out _) != NvidiaGpuKernelPowerState.Active) return;
         lock (_hardwareLock)
         {
             ResetSensors();
@@ -443,9 +500,19 @@ public class SensorsGroupController : IDisposable
             if (scope == HardwareUpdateScope.None)
                 return;
 
-            var gpuState = await _gpuController.GetLastKnownStateAsync().ConfigureAwait(false);
+            var includesGpu = Includes(scope, HardwareUpdateScope.Gpu);
             var dgpuEjectInProgress = IsDgpuEjectInProgress();
-            bool gpuInactive = IsGpuInActive(gpuState) || dgpuEjectInProgress;
+            var gpuInactive = false;
+            var nvidiaKernelState = NvidiaGpuKernelPowerState.Unknown;
+            if (includesGpu)
+            {
+                await EnsureGpuControllerForSubscribersAsync().ConfigureAwait(false);
+                var gpuState = await _gpuController.GetLastKnownStateAsync().ConfigureAwait(false);
+                var instanceId = Volatile.Read(ref _nvidiaGpuInstanceId);
+                nvidiaKernelState = Devices.GetNvidiaGpuKernelPowerState(instanceId, out instanceId);
+                Volatile.Write(ref _nvidiaGpuInstanceId, instanceId);
+                gpuInactive = IsGpuInActive(gpuState) || dgpuEjectInProgress || nvidiaKernelState != NvidiaGpuKernelPowerState.Active;
+            }
 
             await Task.Run(() =>
             {
@@ -454,6 +521,9 @@ public class SensorsGroupController : IDisposable
                     if (_isResetting || _computer == null || !_hardwareInitialized) return;
                     try
                     {
+                        var hardwareVersion = Volatile.Read(ref _nvidiaHardwareVersion);
+                        var nvidiaChanged = includesGpu && RefreshNvidiaHardwareIfNeeded(_computer, hardwareVersion);
+
                         foreach (var h in _hardware)
                         {
                             if (h == null) continue;
@@ -468,7 +538,7 @@ public class SensorsGroupController : IDisposable
                             }
                         }
 
-                        if (!dgpuEjectInProgress && _dgpuHardwareSkipped)
+                        if (nvidiaChanged || (!dgpuEjectInProgress && _dgpuHardwareSkipped))
                         {
                             DiscoverHardware();
                             _dgpuHardwareSkipped = false;
@@ -483,7 +553,21 @@ public class SensorsGroupController : IDisposable
                         string? gpuName = null;
                         IReadOnlyDictionary<SensorItem, float> gpuValues = new Dictionary<SensorItem, float>();
 
-                        if (_gpuProvider.IsAvailable && Includes(scope, HardwareUpdateScope.Gpu))
+                        var sleepingNvidiaName = !settings.SelectedGpuIsIgpu
+                            && Includes(scope, HardwareUpdateScope.Gpu)
+                            && _gpuProvider.DgpuHardware is null
+                            && _isDgpuConnected
+                            && !dgpuEjectInProgress
+                            && nvidiaKernelState != NvidiaGpuKernelPowerState.NotPresent
+                            ? GetSleepingNvidiaGpuName()
+                            : null;
+
+                        if (sleepingNvidiaName is not null)
+                        {
+                            gpuName = sleepingNvidiaName;
+                            gpuValues = GpuSensorProvider.ReadInactive();
+                        }
+                        else if (_gpuProvider.IsAvailable && Includes(scope, HardwareUpdateScope.Gpu))
                         {
                             var selection = ResolveGpuSelection(settings.SelectedGpuIsIgpu);
                             gpuName = GetGpuName(selection.Hardware);
@@ -545,11 +629,21 @@ public class SensorsGroupController : IDisposable
         {
             lock (_hardwareLock)
             {
-                _computer?.Close(); _hardware.Clear();
-                _computer?.Open();
-                _computer?.Reset();
-                if (_computer == null)
+                if (_computer is { } computer)
                 {
+                    computer.HardwareAdded -= OnHardwareChanged;
+                    computer.HardwareRemoved -= OnHardwareChanged;
+                    computer.Close();
+                    _hardware.Clear();
+                    computer.HardwareAdded += OnHardwareChanged;
+                    computer.HardwareRemoved += OnHardwareChanged;
+                    computer.ShouldPauseNvidiaPolling = _hybridModeFeature.ShouldKeepDGPUAsleep;
+                    computer.Open();
+                    computer.Reset();
+                }
+                else
+                {
+                    _hardware.Clear();
                     return;
                 }
 
@@ -559,7 +653,7 @@ public class SensorsGroupController : IDisposable
                     _computer.Accept(new UpdateVisitor());
                 }
 
-                PopulateHardware(updateSensors: dgpuEjectInProgress);
+                PopulateHardware(updateSensors: !dgpuEjectInProgress);
                 DiscoverHardware();
             }
         }
@@ -625,19 +719,94 @@ public class SensorsGroupController : IDisposable
             return;
         }
 
-        StopProducerLoop();
+        _hasGpuSubscribers = _subscribers.Values.Any(s => Includes(s.Scope, HardwareUpdateScope.Gpu));
+        if (!_hasGpuSubscribers)
+        {
+            ReleaseGpuControllerOwnership();
+        }
+
+        StopProducerLoop(clearGpuSubscribers: false);
 
         _producerCts = new CancellationTokenSource();
         var token = _producerCts.Token;
         _producerTask = Task.Run(() => ProducerLoop(token), token);
     }
 
-    private void StopProducerLoop()
+    private void StopProducerLoop(bool clearGpuSubscribers = true)
     {
+        if (clearGpuSubscribers && _hasGpuSubscribers)
+        {
+            _hasGpuSubscribers = false;
+            ReleaseGpuControllerOwnership();
+        }
+
         _producerCts?.Cancel();
         _producerCts?.Dispose();
         _producerCts = null;
         _producerTask = null;
+    }
+
+    private async Task EnsureGpuControllerForSubscribersAsync()
+    {
+        if (!_hasGpuSubscribers || (_ownsGpuController && _gpuController.IsStarted))
+        {
+            return;
+        }
+
+        await _gpuOwnershipGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!_hasGpuSubscribers)
+            {
+                return;
+            }
+
+            if (!_gpuController.IsStarted)
+            {
+                if (!await Task.Run(_gpuController.IsSupported).ConfigureAwait(false))
+                    return;
+
+                await _gpuController.StartAsync(delay: 0, interval: _applicationSettings.Store.GPUMonitoringInterval, owner: this).ConfigureAwait(false);
+                _ownsGpuController = true;
+                await _gpuController.RefreshNowAsync().ConfigureAwait(false);
+            }
+            else if (!_ownsGpuController)
+            {
+                await _gpuController.StartAsync(owner: this).ConfigureAwait(false);
+                _ownsGpuController = true;
+            }
+
+            if (!_hasGpuSubscribers)
+            {
+                _ownsGpuController = false;
+                await _gpuController.StopAsync(owner: this).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _gpuOwnershipGate.Release();
+        }
+    }
+
+    private void ReleaseGpuControllerOwnership() => _ = ReleaseGpuControllerOwnershipAsync();
+
+    private async Task ReleaseGpuControllerOwnershipAsync()
+    {
+        await _gpuOwnershipGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_hasGpuSubscribers || !_ownsGpuController)
+            {
+                return;
+            }
+
+            _ownsGpuController = false;
+            await _gpuController.StopAsync(owner: this).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gpuOwnershipGate.Release();
+        }
     }
 
     private async Task ProducerLoop(CancellationToken token)
@@ -704,8 +873,22 @@ public class SensorsGroupController : IDisposable
     {
         StopProducerLoop();
         _cpuProvider.SensorResetNeeded -= OnSensorResetNeeded;
-        lock (_hardwareLock) { _computer?.Close(); _computer = null; _hardwareInitialized = false; }
+        lock (_hardwareLock)
+        {
+            if (_computer is { } computer)
+            {
+                computer.HardwareAdded -= OnHardwareChanged;
+                computer.HardwareRemoved -= OnHardwareChanged;
+                computer.Close();
+                _computer = null;
+            }
+            _hardwareInitialized = false;
+            _cachedGpuName = default;
+            _cachedSleepingNvidiaGpuName = default;
+        }
+        Volatile.Write(ref _nvidiaGpuInstanceId, null);
         _initSemaphore.Dispose();
+        _gpuOwnershipGate.Dispose();
         GC.SuppressFinalize(this);
     }
 }

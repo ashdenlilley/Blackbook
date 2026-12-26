@@ -39,6 +39,9 @@ public class GodModeController(
     private bool _hasCapabilityErrors;
     private bool? _pcfAvailable;
 
+    // Set until the raised target is released again, so that a lower one is not skipped while the GPU sleeps.
+    private volatile bool _isPcfPowerTargetSet;
+
     public bool HasCapabilityErrors() => _hasCapabilityErrors;
 
     #region Software Disablers
@@ -248,7 +251,7 @@ public class GodModeController(
         => await ApplyStateWithResultAsync().ConfigureAwait(false);
 
     /// <param name="trialState">Applied without being saved. When null, the saved state is applied.</param>
-    public async Task<(bool Applied, SoftwareStatuses Software)> ApplyStateWithResultAsync(GodModeState? trialState = null)
+    public async Task<(GodModeApplyResult Result, SoftwareStatuses Software)> ApplyStateWithResultAsync(GodModeState? trialState = null)
     {
         await _applyLock.WaitAsync().ConfigureAwait(false);
         try
@@ -259,15 +262,15 @@ public class GodModeController(
 
             var config = await GetConfigAsync().ConfigureAwait(false);
             var statuses = await GetSoftwareStatusesAsync().ConfigureAwait(false);
-            bool applied;
+            GodModeApplyResult result;
 
             try
             {
-                applied = config.Platform == GodModePlatform.LegacyLegion
+                result = config.Platform == GodModePlatform.LegacyLegion
                     ? await ApplyStateLegacyAsync(statuses, trial).ConfigureAwait(false)
                     : await ApplyStateDataDrivenAsync(config, statuses, trial).ConfigureAwait(false);
 
-                if (applied && trial.HasValue)
+                if (result != GodModeApplyResult.SoftwareConflict && trial.HasValue)
                     await IoCContainer.Resolve<PowerModeFeature>().EnsureCorrectWindowsPowerSettingsAreSetAsync(trial.Value.Preset, true, statuses.Vantage).ConfigureAwait(false);
             }
             catch (Exception ex)
@@ -277,10 +280,10 @@ public class GodModeController(
                 throw;
             }
 
-            if (applied && !trial.HasValue)
+            if (result != GodModeApplyResult.SoftwareConflict && !trial.HasValue)
                 await RaisePresetChanged(settings.Store.ActivePresetId, statuses.Vantage).ConfigureAwait(false);
 
-            return (applied, statuses);
+            return (result, statuses);
         }
         finally
         {
@@ -322,12 +325,12 @@ public class GodModeController(
         tuningGuard.Notify(message);
     });
 
-    private async Task<bool> ApplyStateLegacyAsync(SoftwareStatuses statuses, (Guid, GodModeSettings.GodModeSettingsStore.Preset)? trial)
+    private async Task<GodModeApplyResult> ApplyStateLegacyAsync(SoftwareStatuses statuses, (Guid, GodModeSettings.GodModeSettingsStore.Preset)? trial)
     {
         if (statuses.LegionZone == SoftwareStatus.Enabled)
         {
             Log.Instance.Trace($"Can't correctly apply state when Legion Zone is running.");
-            return false;
+            return GodModeApplyResult.SoftwareConflict;
         }
 
         Log.Instance.Trace($"Applying state...");
@@ -368,7 +371,7 @@ public class GodModeController(
         await ApplyFanLegacyAsync(fanTable, fanFullSpeed).ConfigureAwait(false);
 
         Log.Instance.Trace($"State applied. [name={preset.Name}, id={presetId}]");
-        return true;
+        return GodModeApplyResult.Applied;
     }
 
     private static async Task TryApplyAsync(string name, StepperValue? value, Func<int, Task> set, bool rethrow)
@@ -436,7 +439,7 @@ public class GodModeController(
         }
     }
 
-    private async Task<bool> ApplyStateDataDrivenAsync(GodModePlatformConfiguration config, SoftwareStatuses statuses, (Guid, GodModeSettings.GodModeSettingsStore.Preset)? trial)
+    private async Task<GodModeApplyResult> ApplyStateDataDrivenAsync(GodModePlatformConfiguration config, SoftwareStatuses statuses, (Guid, GodModeSettings.GodModeSettingsStore.Preset)? trial)
     {
         var mi = await GetMachineInformationAsync().ConfigureAwait(false);
 
@@ -445,7 +448,7 @@ public class GodModeController(
         if (vantageStatus == SoftwareStatus.Enabled)
         {
             Log.Instance.Trace($"Can't correctly apply state when Vantage is running.");
-            return false;
+            return GodModeApplyResult.SoftwareConflict;
         }
 
         if (config.Platform == GodModePlatform.Legion)
@@ -455,14 +458,14 @@ public class GodModeController(
                 if (legionSpaceStatus == SoftwareStatus.Enabled)
                 {
                     Log.Instance.Trace($"Can't correctly apply state when Legion Space is running.");
-                    return false;
+                    return GodModeApplyResult.SoftwareConflict;
                 }
             }
 
             if (legionZoneStatus == SoftwareStatus.Enabled)
             {
                 Log.Instance.Trace($"Can't correctly apply state when Legion Zone is running.");
-                return false;
+                return GodModeApplyResult.SoftwareConflict;
             }
         }
 
@@ -486,6 +489,7 @@ public class GodModeController(
 
         tuningGuard.Arm(TuningKind.CustomMode, trial.HasValue);
 
+        var applied = true;
         foreach (var cap in config.Capabilities)
         {
             var stepperValue = GetStepperValueForStorePreset(preset, cap.PropertyName);
@@ -503,7 +507,7 @@ public class GodModeController(
                         value -= 55;
                     }
 
-                    await SetCapabilityValueAsync(cap, value.Value, config.CapabilityIdMask).ConfigureAwait(false);
+                    applied &= await TrySetCapabilityValueAsync(cap, value.Value, config.CapabilityIdMask).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
@@ -519,7 +523,7 @@ public class GodModeController(
                 try
                 {
                     Log.Instance.Trace($"Applying default {cap.PropertyName} ({cap.RawId:X}): {defaultValue}...");
-                    await SetCapabilityValueAsync(cap, defaultValue.Value, config.CapabilityIdMask).ConfigureAwait(false);
+                    applied &= await TrySetCapabilityValueAsync(cap, defaultValue.Value, config.CapabilityIdMask).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
@@ -542,8 +546,14 @@ public class GodModeController(
             await ApplyOcIfNeededAsync(preset).ConfigureAwait(false);
         }
 
+        if (!applied)
+        {
+            Log.Instance.Trace($"State partially applied because the GPU power target could not be set. [name={preset.Name}, id={presetId}]");
+            return GodModeApplyResult.GpuPowerTargetNotApplied;
+        }
+
         Log.Instance.Trace($"State applied. [name={preset.Name}, id={presetId}]");
-        return true;
+        return GodModeApplyResult.Applied;
     }
 
     private async Task EnsurePresetIsWithinRangesAsync(GodModePlatformConfiguration config, GodModeSettings.GodModeSettingsStore.Preset preset)
@@ -569,8 +579,10 @@ public class GodModeController(
             if (cap.PropertyName != nameof(GodModePreset.GPUToCPUDynamicBoost))
                 range = range.WithOffsets(preset.MinValueOffset ?? 0, preset.MaxValueOffset ?? 0);
 
-            // Mirrors GodModeSettingsWindow, which raises the limit when the largest offset is set and PCF can apply it.
-            if (cap.PropertyName == nameof(GodModePreset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline) && preset.MaxValueOffset >= byte.MaxValue && IsPcfAvailable())
+            // Mirrors GetExtendedPowerTargetMaximum. PCF is asked only when such a value is applied, because asking wakes the GPU.
+            if (cap.PropertyName == nameof(GodModePreset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline)
+                && preset.MaxValueOffset >= GodModePlatformConfiguration.ExtendedPowerTargetMaxValueOffset
+                && stepperValue.Value > byte.MaxValue)
                 range = range with { Max = Math.Max(range.Max, GodModePlatformConfiguration.MaxPowerTargetOffset) };
 
             EnsureWithinRange(cap.PropertyName, stepperValue.Value, range);
@@ -1383,13 +1395,14 @@ public class GodModeController(
         return capability.CapabilityId.GetType() == typeof(NvApiCapabilityID);
     }
 
-    private static Task<int> GetCapabilityValueAsync(GodModeCapabilityEntry capability, uint mask) =>
+    private static async Task<int> GetCapabilityValueAsync(GodModeCapabilityEntry capability, uint mask) =>
         IsNvApiCapability(capability)
-            ? GetPcfTotalProcessingPowerTargetOffsetAsync()
-            : GetValueAsync(capability.RawId, mask);
+            ? await GetPcfTotalProcessingPowerTargetOffsetAsync().ConfigureAwait(false)
+            : await GetValueAsync(capability.RawId, mask).ConfigureAwait(false);
 
-    private async Task SetCapabilityValueAsync(GodModeCapabilityEntry capability, int value, uint mask)
+    private async Task<bool> TrySetCapabilityValueAsync(GodModeCapabilityEntry capability, int value, uint mask)
     {
+        var isNvApiCapability = IsNvApiCapability(capability);
         if (capability.PropertyName == nameof(GodModePreset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline))
         {
             if (value > byte.MaxValue)
@@ -1397,31 +1410,41 @@ public class GodModeController(
                 if (!IsPcfAvailable())
                 {
                     Log.Instance.Trace($"Cannot apply {capability.PropertyName} above {byte.MaxValue} without NVIDIA PCF support. [value={value}]");
-                    _hasCapabilityErrors = true;
-                    return;
+                    return false;
                 }
 
-                try
-                {
-                    await SetPcfTotalProcessingPowerTargetOffsetAsync(value).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is NVIDIAApiException || ex is NVIDIANotSupportedException)
-                {
-                    Log.Instance.Trace($"Failed to apply {capability.PropertyName} through NVIDIA PCF. [value={value}]", ex);
-                    _hasCapabilityErrors = true;
-                }
-
-                return;
+                return await TrySetPcfPowerTargetOffsetAsync(capability.PropertyName, value).ConfigureAwait(false);
             }
 
-            if (IsPcfAvailable())
+            if (!isNvApiCapability
+                && (_isPcfPowerTargetSet || Devices.GetNvidiaGpuKernelPowerState(null, out _) == NvidiaGpuKernelPowerState.Active)
+                && IsPcfAvailable())
+            {
                 await ResetPcfPowerTargetOffsetIfNeededAsync(value).ConfigureAwait(false);
+            }
         }
 
-        if (IsNvApiCapability(capability))
+        if (isNvApiCapability)
+        {
+            return await TrySetPcfPowerTargetOffsetAsync(capability.PropertyName, value).ConfigureAwait(false);
+        }
+
+        await SetValueAsync(capability.RawId, value, mask).ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task<bool> TrySetPcfPowerTargetOffsetAsync(string propertyName, int value)
+    {
+        try
+        {
             await SetPcfTotalProcessingPowerTargetOffsetAsync(value).ConfigureAwait(false);
-        else
-            await SetValueAsync(capability.RawId, value, mask).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is NVIDIAApiException || ex is NVIDIANotSupportedException)
+        {
+            Log.Instance.Trace($"Failed to apply {propertyName} through NVIDIA PCF. [value={value}]", ex);
+            return false;
+        }
     }
 
     private async Task ResetPcfPowerTargetOffsetIfNeededAsync(int value)
@@ -1437,29 +1460,41 @@ public class GodModeController(
         }
     }
 
-    public bool IsPcfAvailable()
+    public int? GetExtendedPowerTargetMaximum(int? maxValueOffset, int? storedValue = null)
     {
-        if (_pcfAvailable is { } available)
-            return available;
-
-        available = false;
-
-        if (NVAPI.IsAvailable())
+        if ((maxValueOffset ?? 0) < GodModePlatformConfiguration.ExtendedPowerTargetMaxValueOffset)
         {
-            try
-            {
-                using var controller = new PcfPowerController();
-                controller.GetPowerValues();
-                available = true;
-            }
-            catch (Exception ex) when (ex is NVIDIANotSupportedException || ex is NVIDIAApiException)
-            {
-                Log.Instance.Trace($"NVIDIA PCF power control is not available.", ex);
-            }
+            return null;
         }
 
-        _pcfAvailable = available;
-        return available;
+        if (storedValue > byte.MaxValue || IsPcfAvailable())
+        {
+            return GodModePlatformConfiguration.MaxPowerTargetOffset;
+        }
+
+        return null;
+    }
+
+    public bool IsPcfAvailable()
+    {
+        if (_pcfAvailable == true)
+            return true;
+
+        if (!NVAPI.IsAvailable())
+            return false;
+
+        try
+        {
+            using var controller = new PcfPowerController();
+            controller.GetPowerValues();
+            _pcfAvailable = true;
+            return true;
+        }
+        catch (Exception ex) when (ex is NVIDIANotSupportedException || ex is NVIDIAApiException)
+        {
+            Log.Instance.Trace($"NVIDIA PCF power control is not available.", ex);
+            return false;
+        }
     }
 
     private static StepperValue CreateCapabilityStepperValue(GodModeCapabilityEntry capability, int value)
@@ -1494,20 +1529,22 @@ public class GodModeController(
         return checked((int)(((long)targetInMilliwatts - baselineInMilliwatts) / 1000));
     }
 
-    private static Task SetPcfTotalProcessingPowerTargetOffsetAsync(int offsetInWatts) => Task.Run(() =>
+    private Task SetPcfTotalProcessingPowerTargetOffsetAsync(int offsetInWatts) => Task.Run(() =>
     {
         using var controller = new PcfPowerController();
         Log.Instance.Trace($"Writing GPU TPP target offset through NVAPI PCF. [offset={offsetInWatts}W]");
         var values = controller.GetPowerValues();
         var targetInMilliwatts = checked((uint)(values.ACDefaultGPULimitInMilliwatts + offsetInWatts * 1000));
+        _isPcfPowerTargetSet = true;
         controller.SetPowerField(PcfPowerFields.ACTargetTPPLimit, targetInMilliwatts);
     });
 
-    private static Task ResetTotalProcessingPowerTargetOffsetAsync() => Task.Run(() =>
+    private Task ResetTotalProcessingPowerTargetOffsetAsync() => Task.Run(() =>
     {
         using var controller = new PcfPowerController();
         Log.Instance.Trace($"Resetting GPU TPP target offset through NVAPI PCF.");
         controller.ResetPowerField(PcfPowerFields.ACTargetTPPLimit);
+        _isPcfPowerTargetSet = false;
     });
 
     private static CapabilityID AdjustCapabilityIdForPowerMode(CapabilityID id, PowerModeState powerMode)
@@ -1571,7 +1608,12 @@ public class GodModeController(
                 GPUPowerBoost = CreateStepperValue(defaultState.GPUPowerBoost, preset.GPUPowerBoost, preset.MinValueOffset, preset.MaxValueOffset),
                 GPUConfigurableTGP = CreateStepperValue(defaultState.GPUConfigurableTGP, preset.GPUConfigurableTGP, preset.MinValueOffset, preset.MaxValueOffset),
                 GPUTemperatureLimit = CreateStepperValue(defaultState.GPUTemperatureLimit, preset.GPUTemperatureLimit, preset.MinValueOffset, preset.MaxValueOffset),
-                GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline = CreateStepperValue(defaultState.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline, preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline, preset.MinValueOffset, preset.MaxValueOffset),
+                GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline = CreateStepperValue(
+                    defaultState.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline,
+                    preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline,
+                    preset.MinValueOffset,
+                    preset.MaxValueOffset,
+                    GetExtendedPowerTargetMaximum(preset.MaxValueOffset, preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaseline?.Value)),
                 GPUTotalProcessingPowerTargetOnAcOffsetFromBaselineNVAPI = CreateStepperValue(defaultState.GPUTotalProcessingPowerTargetOnAcOffsetFromBaselineNVAPI, preset.GPUTotalProcessingPowerTargetOnAcOffsetFromBaselineNVAPI, preset.MinValueOffset, preset.MaxValueOffset),
                 GPUToCPUDynamicBoost = CreateStepperValue(defaultState.GPUToCPUDynamicBoost, preset.GPUToCPUDynamicBoost),
                 FanTableInfo = await GetFanTableInfoAsync(preset, defaultState.FanTableInfo?.Data).ConfigureAwait(false),
@@ -1596,7 +1638,7 @@ public class GodModeController(
         };
     }
 
-    private static StepperValue? CreateStepperValue(StepperValue? state, StepperValue? store = null, int? minValueOffset = 0, int? maxValueOffset = 0)
+    private static StepperValue? CreateStepperValue(StepperValue? state, StepperValue? store = null, int? minValueOffset = 0, int? maxValueOffset = 0, int? maxOverride = null)
     {
         if (state is not { } stateValue)
             return null;
@@ -1620,7 +1662,7 @@ public class GodModeController(
         {
             var value = store?.Value ?? stateValue.Value;
             var min = Math.Max(0, stateValue.Min + (minValueOffset ?? 0));
-            var max = stateValue.Max + (maxValueOffset ?? 0);
+            var max = maxOverride ?? stateValue.Max + (maxValueOffset ?? 0);
             var step = stateValue.Step;
             var defaultValue = stateValue.DefaultValue;
 

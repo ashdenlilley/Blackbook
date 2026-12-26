@@ -121,7 +121,6 @@ public class SensorsController(GPUController gpuController) : AbstractSensorsCon
 
     private readonly SemaphoreSlim _initSemaphore = new(1, 1);
     private Profile? _profile;
-    private bool _initialized;
 
     protected override IReadOnlyList<SystemFanDefinition> SystemFanDefinitions => _profile?.SystemFans ?? [];
 
@@ -130,9 +129,9 @@ public class SensorsController(GPUController gpuController) : AbstractSensorsCon
         await _initSemaphore.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_initialized)
+            if (_profile is not null)
             {
-                return _profile is not null;
+                return true;
             }
 
             Profile? fallback = null;
@@ -147,7 +146,6 @@ public class SensorsController(GPUController gpuController) : AbstractSensorsCon
                 if (maxFanSpeedOk)
                 {
                     _profile = candidate;
-                    _initialized = true;
                     return true;
                 }
 
@@ -160,11 +158,10 @@ public class SensorsController(GPUController gpuController) : AbstractSensorsCon
             if (fallback is not null)
             {
                 _profile = fallback;
-                _initialized = true;
                 return true;
             }
 
-            _initialized = true;
+            // Not remembered: WMI can still be starting when the app starts with Windows.
             return false;
         }
         catch (Exception ex)

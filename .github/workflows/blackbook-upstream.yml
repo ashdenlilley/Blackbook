@@ -91,7 +91,7 @@ jobs:
       run: |
         echo "::stop-commands::$(cat /proc/sys/kernel/random/uuid)"
         if docker run --rm --cap-drop=ALL --security-opt=no-new-privileges --user "$(id -u):$(id -g)" \
-          -e HOME=/tmp -v "$RUNNER_TEMP/merged:/src" -w /src mcr.microsoft.com/dotnet/sdk:9.0 sh -ec '
+          -e HOME=/tmp -v "$RUNNER_TEMP/merged:/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0 sh -ec '
             dotnet test LenovoLegionToolkit.Tuning.Tests/LenovoLegionToolkit.Tuning.Tests.csproj -c Release
             dotnet test LenovoLegionToolkit.Linux.Tests/LenovoLegionToolkit.Linux.Tests.csproj -c Release
             dotnet build LenovoLegionToolkit.WPF/LenovoLegionToolkit.WPF.csproj -c Release -p:EnableWindowsTargeting=true
@@ -116,6 +116,6 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v5
       with:
-        dotnet-version: 9.0.x
+        dotnet-version: 10.0.x
     - name: Check packages for known vulnerabilities
       run: bash ./audit_packages.sh | tee -a "$GITHUB_STEP_SUMMARY"

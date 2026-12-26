@@ -14,6 +14,7 @@ using Windows.Win32.UI.Shell;
 using Windows.Win32.UI.WindowsAndMessaging;
 using LenovoLegionToolkit.Lib.Utils;
 using Wpf.Ui.Controls;
+using ContextMenu = System.Windows.Controls.ContextMenu;
 
 namespace LenovoLegionToolkit.WPF.Utils;
 

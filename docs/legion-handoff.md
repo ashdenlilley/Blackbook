@@ -18,7 +18,7 @@ dotnet test LenovoLegionToolkit.Linux.Tests -c Release   # also needs no Legion
 ./packaging/linux/package.sh 0.0.1 && sudo build/linux/blackbook-linux-0.0.1/install.sh
 ```
 
-The projects target .NET 9. With only a newer SDK, set `DOTNET_ROLL_FORWARD=Major` for the tests.
+The projects target .NET 10.
 
 ## Steps that need the laptop, in this order
 
